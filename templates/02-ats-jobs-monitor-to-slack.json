@@ -1,0 +1,85 @@
+{
+  "name": "PrivateByte — Daily ATS Jobs Watcher (Greenhouse / Lever / Ashby) to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 9 }] }
+      },
+      "id": "schedule-daily",
+      "name": "Every Morning 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  { json: { board: 'greenhouse', slug: 'stripe', query: 'engineer' } },\n  { json: { board: 'lever', slug: 'palantir', query: 'engineer' } },\n  { json: { board: 'ashby', slug: 'linear', query: 'engineer' } },\n];"
+      },
+      "id": "target-companies",
+      "name": "Target Company Boards",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "platform": "ats_jobs",
+        "operation": "={{ $json.board }}",
+        "payloadJson": "={{ JSON.stringify({ target: $json.slug, query: $json.query, limit: 15 }) }}",
+        "splitRecords": true
+      },
+      "id": "pb-ats-jobs",
+      "name": "Fetch ATS Jobs",
+      "type": "n8n-nodes-privatebyte.privateByteScraper",
+      "typeVersion": 1,
+      "position": [680, 300],
+      "credentials": {
+        "privateByteApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "PrivateByte Data API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const top = items.slice(0, 15).map((it) => {\n  const j = it.json;\n  return `• *${j.company || j.board}* — <${j.url}|${j.title}> (${j.location || 'Remote'})`;\n});\nreturn [{ json: { text: `*Daily ATS Jobs Digest (${items.length} roles)*\\n` + top.join('\\n') } }];"
+      },
+      "id": "format-digest",
+      "name": "Format Slack Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REPLACE/WITH/WEBHOOK",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [{ "name": "text", "value": "={{ $json.text }}" }]
+        }
+      },
+      "id": "post-slack",
+      "name": "Post to Slack Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 300]
+    }
+  ],
+  "connections": {
+    "Every Morning 09:00": {
+      "main": [[{ "node": "Target Company Boards", "type": "main", "index": 0 }]]
+    },
+    "Target Company Boards": {
+      "main": [[{ "node": "Fetch ATS Jobs", "type": "main", "index": 0 }]]
+    },
+    "Fetch ATS Jobs": {
+      "main": [[{ "node": "Format Slack Digest", "type": "main", "index": 0 }]]
+    },
+    "Format Slack Digest": {
+      "main": [[{ "node": "Post to Slack Webhook", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

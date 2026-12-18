@@ -1,0 +1,70 @@
+{
+  "name": "PrivateByte — Daily Shopify Competitor Catalog & Price Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 8 }] }
+      },
+      "id": "schedule-shopify",
+      "name": "Daily at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "platform": "shopify",
+        "operation": "products",
+        "payloadJson": "{\n  \"target\": \"allbirds.com\",\n  \"limit\": 50\n}",
+        "splitRecords": true
+      },
+      "id": "pb-shopify",
+      "name": "Fetch Shopify Products",
+      "type": "n8n-nodes-privatebyte.privateByteScraper",
+      "typeVersion": 1,
+      "position": [460, 300],
+      "credentials": {
+        "privateByteApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "PrivateByte Data API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const today = new Date().toISOString().slice(0, 10);\nreturn items.map((item) => {\n  const p = item.json;\n  return {\n    json: {\n      date: today,\n      handle: p.handle || '',\n      title: p.title || '',\n      vendor: p.vendor || '',\n      product_type: p.product_type || '',\n      price: p.price ?? '',\n      compare_at_price: p.compare_at_price ?? '',\n      available: p.available ?? '',\n      url: p.url || '',\n    },\n  };\n});"
+      },
+      "id": "shape-products",
+      "name": "Format Price Snapshot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "PriceSnapshots" },
+        "columns": { "mappingMode": "autoMapInputData" }
+      },
+      "id": "sheets-prices",
+      "name": "Log Snapshot to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Daily at 08:00": {
+      "main": [[{ "node": "Fetch Shopify Products", "type": "main", "index": 0 }]]
+    },
+    "Fetch Shopify Products": {
+      "main": [[{ "node": "Format Price Snapshot", "type": "main", "index": 0 }]]
+    },
+    "Format Price Snapshot": {
+      "main": [[{ "node": "Log Snapshot to Google Sheets", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

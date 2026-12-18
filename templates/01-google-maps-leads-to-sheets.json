@@ -1,0 +1,68 @@
+{
+  "name": "PrivateByte — Google Maps Enriched Leads (Emails & Socials) to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "When clicking Execute Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "platform": "google_maps",
+        "operation": "leads",
+        "payloadJson": "{\n  \"target\": \"dental clinics in Austin TX\",\n  \"limit\": 15,\n  \"hl\": \"en\",\n  \"gl\": \"us\"\n}",
+        "splitRecords": true
+      },
+      "id": "pb-gmaps-leads",
+      "name": "Google Maps Enriched Leads",
+      "type": "n8n-nodes-privatebyte.privateByteScraper",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "credentials": {
+        "privateByteApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "PrivateByte Data API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map((item) => {\n  const d = item.json;\n  return {\n    json: {\n      name: d.name || '',\n      category: d.category || '',\n      rating: d.rating ?? '',\n      reviews: d.review_count ?? '',\n      phone: d.phone || (Array.isArray(d.website_phones) ? d.website_phones[0] : '') || '',\n      emails: Array.isArray(d.emails) ? d.emails.join('; ') : '',\n      website: d.website || '',\n      address: d.address || '',\n      socials: d.social_links ? JSON.stringify(d.social_links) : '',\n      tech_stack: Array.isArray(d.tech_stack) ? d.tech_stack.join(', ') : '',\n    },\n  };\n});"
+      },
+      "id": "normalize-leads",
+      "name": "Flatten Lead Columns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Leads" },
+        "columns": { "mappingMode": "autoMapInputData" }
+      },
+      "id": "sheets-append",
+      "name": "Append Leads to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "When clicking Execute Workflow": {
+      "main": [[{ "node": "Google Maps Enriched Leads", "type": "main", "index": 0 }]]
+    },
+    "Google Maps Enriched Leads": {
+      "main": [[{ "node": "Flatten Lead Columns", "type": "main", "index": 0 }]]
+    },
+    "Flatten Lead Columns": {
+      "main": [[{ "node": "Append Leads to Google Sheets", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

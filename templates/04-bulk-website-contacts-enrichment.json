@@ -1,0 +1,66 @@
+{
+  "name": "PrivateByte — Bulk Domain Contacts, Emails & Tech-Stack Enricher",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-enrich",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const domains = ['stripe.com', 'linear.app', 'vercel.com', 'supabase.com'];\nreturn domains.map((domain) => ({ json: { domain } }));"
+      },
+      "id": "domain-list",
+      "name": "Input Domain List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "platform": "web_reader",
+        "operation": "contacts",
+        "payloadJson": "={{ JSON.stringify({ target: $json.domain, limit: 4 }) }}",
+        "splitRecords": true
+      },
+      "id": "pb-contacts",
+      "name": "Extract Website Contacts",
+      "type": "n8n-nodes-privatebyte.privateByteScraper",
+      "typeVersion": 1,
+      "position": [680, 300],
+      "continueOnFail": true,
+      "credentials": {
+        "privateByteApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "PrivateByte Data API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map((item) => {\n  const d = item.json;\n  return {\n    json: {\n      domain: d.domain || d.url || '',\n      emails: Array.isArray(d.emails) ? d.emails.join('; ') : '',\n      phones: Array.isArray(d.phones) ? d.phones.join('; ') : '',\n      socials: d.social_links ? JSON.stringify(d.social_links) : '',\n      tech_stack: Array.isArray(d.tech_stack) ? d.tech_stack.join(', ') : '',\n      error: d.error || '',\n    },\n  };\n});"
+      },
+      "id": "clean-enriched",
+      "name": "Normalize Enriched Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Input Domain List", "type": "main", "index": 0 }]]
+    },
+    "Input Domain List": {
+      "main": [[{ "node": "Extract Website Contacts", "type": "main", "index": 0 }]]
+    },
+    "Extract Website Contacts": {
+      "main": [[{ "node": "Normalize Enriched Rows", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

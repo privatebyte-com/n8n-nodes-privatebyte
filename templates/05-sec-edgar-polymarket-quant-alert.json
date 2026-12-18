@@ -1,0 +1,94 @@
+{
+  "name": "PrivateByte — SEC Form 4 Insider Trades + Polymarket Quant Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] }
+      },
+      "id": "schedule-quant",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "platform": "sec_edgar",
+        "operation": "insider_trades",
+        "payloadJson": "{\n  \"target\": \"NVDA\",\n  \"limit\": 10\n}",
+        "splitRecords": false
+      },
+      "id": "pb-sec",
+      "name": "SEC Form 4 Insider Trades",
+      "type": "n8n-nodes-privatebyte.privateByteScraper",
+      "typeVersion": 1,
+      "position": [480, 200],
+      "credentials": {
+        "privateByteApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "PrivateByte Data API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "platform": "polymarket",
+        "operation": "markets",
+        "payloadJson": "{\n  \"target\": \"\",\n  \"limit\": 5\n}",
+        "splitRecords": false
+      },
+      "id": "pb-poly",
+      "name": "Top Polymarket Markets",
+      "type": "n8n-nodes-privatebyte.privateByteScraper",
+      "typeVersion": 1,
+      "position": [480, 420],
+      "credentials": {
+        "privateByteApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "PrivateByte Data API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "merge-quant",
+      "name": "Combine Quant Streams",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sec = items[0]?.json?.data?.records || [];\nconst poly = items[1]?.json?.data?.records || [];\nconst lines = ['*PrivateByte Quant Brief*'];\nlines.push('\\n*Latest NVDA Form 4 Filings:*');\nfor (const f of sec.slice(0, 5)) lines.push(`• ${f.filingDate || f.date || ''} — ${f.reportingOwner || f.owner || 'Insider'} (${f.form || 'Form 4'})`);\nlines.push('\\n*Top Polymarket Markets:*');\nfor (const m of poly.slice(0, 5)) lines.push(`• ${m.question || m.title || ''}`);\nreturn [{ json: { text: lines.join('\\n') } }];"
+      },
+      "id": "format-quant",
+      "name": "Format Quant Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Every 6 Hours": {
+      "main": [
+        [
+          { "node": "SEC Form 4 Insider Trades", "type": "main", "index": 0 },
+          { "node": "Top Polymarket Markets", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "SEC Form 4 Insider Trades": {
+      "main": [[{ "node": "Combine Quant Streams", "type": "main", "index": 0 }]]
+    },
+    "Top Polymarket Markets": {
+      "main": [[{ "node": "Combine Quant Streams", "type": "main", "index": 1 }]]
+    },
+    "Combine Quant Streams": {
+      "main": [[{ "node": "Format Quant Alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}
