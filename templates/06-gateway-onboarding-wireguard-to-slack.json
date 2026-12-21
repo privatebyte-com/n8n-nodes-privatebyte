@@ -1,0 +1,84 @@
+{
+  "name": "PrivateByte Gateway — Automated WireGuard Device Onboarding to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gateway-onboard",
+        "responseMode": "lastNode"
+      },
+      "id": "wh-gw-onboard",
+      "name": "Onboarding Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "resource": "gateway",
+        "operation": "registerKey",
+        "gatewayId": "={{$json.body.gateway_id}}",
+        "publicKey": "={{$json.body.wg_public_key}}",
+        "deviceLabel": "={{$json.body.employee_name || 'team-laptop'}}"
+      },
+      "id": "pb-gw-reg",
+      "name": "Register WireGuard Key",
+      "type": "n8n-nodes-privatebyte.privateByteGateway",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "credentials": {
+        "privateByteCloudApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "gateway",
+        "operation": "getConfig",
+        "gatewayId": "={{$('Onboarding Webhook').item.json.body.gateway_id}}",
+        "configKind": "device"
+      },
+      "id": "pb-gw-cfg",
+      "name": "Fetch WireGuard Config",
+      "type": "n8n-nodes-privatebyte.privateByteGateway",
+      "typeVersion": 1,
+      "position": [740, 300],
+      "credentials": {
+        "privateByteCloudApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Cloud API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "gateway",
+        "operation": "setLabels",
+        "gatewayId": "={{$('Onboarding Webhook').item.json.body.gateway_id}}",
+        "labelName": "={{$('Onboarding Webhook').item.json.body.employee_name}}",
+        "tags": "onboarded,n8n-automated"
+      },
+      "id": "pb-gw-lbl",
+      "name": "Tag Gateway",
+      "type": "n8n-nodes-privatebyte.privateByteGateway",
+      "typeVersion": 1,
+      "position": [1000, 300],
+      "credentials": {
+        "privateByteCloudApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Cloud API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Onboarding Webhook": { "main": [[{ "node": "Register WireGuard Key", "type": "main", "index": 0 }]] },
+    "Register WireGuard Key": { "main": [[{ "node": "Fetch WireGuard Config", "type": "main", "index": 0 }]] },
+    "Fetch WireGuard Config": { "main": [[{ "node": "Tag Gateway", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

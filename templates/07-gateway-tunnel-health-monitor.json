@@ -1,0 +1,63 @@
+{
+  "name": "PrivateByte Gateway — Hourly Tunnel & Egress Health Monitor",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 1 }] } },
+      "id": "sched-gw-health",
+      "name": "Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": { "resource": "gateway", "operation": "list", "splitItems": true },
+      "id": "pb-gw-list",
+      "name": "List All Gateways",
+      "type": "n8n-nodes-privatebyte.privateByteGateway",
+      "typeVersion": 1,
+      "position": [460, 300],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "diagnostics",
+        "operation": "testTunnel",
+        "gatewayId": "={{$json.service_id}}"
+      },
+      "id": "pb-gw-tunnel",
+      "name": "Test WireGuard Tunnel",
+      "type": "n8n-nodes-privatebyte.privateByteGateway",
+      "typeVersion": 1,
+      "position": [720, 300],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "gateway",
+        "operation": "stats",
+        "gatewayId": "={{$('List All Gateways').item.json.service_id}}",
+        "statsWindow": "1h"
+      },
+      "id": "pb-gw-stats",
+      "name": "Fetch 1h Traffic Stats",
+      "type": "n8n-nodes-privatebyte.privateByteGateway",
+      "typeVersion": 1,
+      "position": [980, 300],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    }
+  ],
+  "connections": {
+    "Every Hour": { "main": [[{ "node": "List All Gateways", "type": "main", "index": 0 }]] },
+    "List All Gateways": { "main": [[{ "node": "Test WireGuard Tunnel", "type": "main", "index": 0 }]] },
+    "Test WireGuard Tunnel": { "main": [[{ "node": "Fetch 1h Traffic Stats", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

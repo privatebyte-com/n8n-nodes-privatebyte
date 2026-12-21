@@ -1,0 +1,55 @@
+{
+  "name": "PrivateByte Cloud VPS — Incident Pre-Recovery Snapshot & Restart",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vps-incident-recover",
+        "responseMode": "lastNode"
+      },
+      "id": "wh-vps-inc",
+      "name": "Monitoring Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "resource": "snapshot",
+        "operation": "create",
+        "serverId": "={{$json.body.server_id}}",
+        "snapshotName": "={{'pre-recovery-' + $now.toFormat('yyyyMMdd-HHmm')}}"
+      },
+      "id": "pb-vps-snap",
+      "name": "Take Forensic Snapshot",
+      "type": "n8n-nodes-privatebyte.privateByteCloudVps",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "server",
+        "operation": "restart",
+        "serverId": "={{$('Monitoring Alert Webhook').item.json.body.server_id}}"
+      },
+      "id": "pb-vps-restart",
+      "name": "Restart Cloud VPS",
+      "type": "n8n-nodes-privatebyte.privateByteCloudVps",
+      "typeVersion": 1,
+      "position": [740, 300],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    }
+  ],
+  "connections": {
+    "Monitoring Alert Webhook": { "main": [[{ "node": "Take Forensic Snapshot", "type": "main", "index": 0 }]] },
+    "Take Forensic Snapshot": { "main": [[{ "node": "Restart Cloud VPS", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "PrivateByte Agent Sandbox — Isolated One-Shot Python Code Runner",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "run-python-sandbox",
+        "responseMode": "lastNode"
+      },
+      "id": "wh-sbx",
+      "name": "Code Execution Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "resource": "sandbox",
+        "operation": "runOneShot",
+        "template": "python",
+        "size": "small",
+        "network": "none",
+        "sandboxTimeoutSeconds": 120,
+        "command": "python3 /workspace/script.py",
+        "execTimeoutSeconds": 45,
+        "inputFilePath": "/workspace/script.py",
+        "inputFileContent": "={{$json.body.code || 'import json, math; print(json.dumps({\"ok\": True, \"sqrt\": math.sqrt(144)}))'}}",
+        "keepAlive": false
+      },
+      "id": "pb-sbx-run",
+      "name": "Run Isolated Python (Auto-Destroy)",
+      "type": "n8n-nodes-privatebyte.privateByteSandbox",
+      "typeVersion": 1,
+      "position": [520, 300],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    }
+  ],
+  "connections": {
+    "Code Execution Webhook": { "main": [[{ "node": "Run Isolated Python (Auto-Destroy)", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

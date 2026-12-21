@@ -1,0 +1,54 @@
+{
+  "name": "PrivateByte Proxies — Dynamic Server IP Whitelist & Health Check",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "proxy-whitelist-sync",
+        "responseMode": "lastNode"
+      },
+      "id": "wh-proxy-wl",
+      "name": "Server IP Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "operation": "addWhitelist",
+        "ip": "={{$json.body.ip}}"
+      },
+      "id": "pb-proxy-add",
+      "name": "Add IPv4 To Whitelist",
+      "type": "n8n-nodes-privatebyte.privateByteProxies",
+      "typeVersion": 1,
+      "position": [480, 300],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "testProxy",
+        "tier": "standard",
+        "country": "us",
+        "protocol": "http"
+      },
+      "id": "pb-proxy-test",
+      "name": "Verify Proxy Exit IP",
+      "type": "n8n-nodes-privatebyte.privateByteProxies",
+      "typeVersion": 1,
+      "position": [740, 300],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    }
+  ],
+  "connections": {
+    "Server IP Webhook": { "main": [[{ "node": "Add IPv4 To Whitelist", "type": "main", "index": 0 }]] },
+    "Add IPv4 To Whitelist": { "main": [[{ "node": "Verify Proxy Exit IP", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

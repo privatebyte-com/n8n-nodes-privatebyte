@@ -1,0 +1,37 @@
+{
+  "name": "PrivateByte Web Unlocker — Multi-Region Protected Page Monitor (Markdown)",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] } },
+      "id": "sched-unlock",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "operation": "batch",
+        "urls": "https://example.com\nhttps://news.ycombinator.com",
+        "format": "markdown",
+        "country": "auto",
+        "fresh": true,
+        "splitResults": true
+      },
+      "id": "pb-unlock-batch",
+      "name": "Batch Unlock Protected Pages",
+      "type": "n8n-nodes-privatebyte.privateByteWebUnlocker",
+      "typeVersion": 1,
+      "position": [500, 300],
+      "credentials": {
+        "privateByteApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Data API" }
+      }
+    }
+  ],
+  "connections": {
+    "Every 6 Hours": { "main": [[{ "node": "Batch Unlock Protected Pages", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

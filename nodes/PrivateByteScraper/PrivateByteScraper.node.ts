@@ -1,4 +1,5 @@
 import type { IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription, IDataObject } from 'n8n-workflow';
+import { makeIdempotencyKey, pbRequest } from '../shared';
 
 const RECORD_LIST_KEYS = [
 	'records',
@@ -29,7 +30,7 @@ function normalizePlatformSlug(platform: string): string {
 	return slug;
 }
 
-function extractRecords(res: IDataObject): IDataObject[] | null {
+export function extractRecords(res: IDataObject): IDataObject[] | null {
 	const container = res.data !== undefined && res.data !== null && typeof res.data === 'object' ? res.data : res;
 	if (Array.isArray(container)) {
 		return container.map((item) =>
@@ -55,15 +56,37 @@ export class PrivateByteScraper implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'PrivateByte Data API',
 		name: 'privateByteScraper',
+		icon: 'file:privatebyte.svg',
 		group: ['transform'],
 		version: 1,
-		subtitle: '={{$parameter["platform"] + "/" + $parameter["operation"]}}',
-		description: 'Extract structured JSON from 56 platforms / 195 live Data API endpoints (Web Reader Pro, ATS Jobs, Google Maps Leads, Google Play, TikTok, YouTube, Instagram, Amazon, Shopify, LinkedIn, X/Twitter, Reddit, Polymarket, SEC EDGAR & more) — pay-per-success, $0 on failed calls',
+		subtitle:
+			'={{$parameter["requestMode"] === "batch" ? "batch: " + $parameter["platform"] + "/" + $parameter["operation"] : $parameter["platform"] + "/" + $parameter["operation"]}}',
+		description:
+			'Extract structured JSON (single or 50x parallel batch) from 57 platforms / 206 live Data API endpoints — Web Reader Pro, Domain Intel, 10 ATS Job Boards, Google Maps Leads, Google Play, OpenAlex, Wikipedia, SEC EDGAR 13F/Form 4, TikTok, YouTube, Amazon, Shopify, Polymarket & more ($0 on failed calls)',
 		defaults: { name: 'PrivateByte Data API' },
 		inputs: ['main'],
 		outputs: ['main'],
+		usableAsTool: true,
 		credentials: [{ name: 'privateByteApi', required: true }],
 		properties: [
+			{
+				displayName: 'Request Mode',
+				name: 'requestMode',
+				type: 'options',
+				default: 'single',
+				options: [
+					{
+						name: 'Single Request',
+						value: 'single',
+						description: 'Run one platform/operation call via POST /api/v1/data/run/{platform}/{action}',
+					},
+					{
+						name: 'Batch Enrichment (Up to 50 Items)',
+						value: 'batch',
+						description: 'Run 1–50 items in parallel via POST /api/v1/data/batch with atomic $0-on-failure refunds',
+					},
+				],
+			},
 			{
 				displayName: 'Platform',
 				name: 'platform',
@@ -73,7 +96,7 @@ export class PrivateByteScraper implements INodeType {
 					{ name: 'Amazon', value: 'amazon' },
 					{ name: 'Apple App Store', value: 'app_store' },
 					{ name: 'arXiv', value: 'arxiv' },
-					{ name: 'ATS Jobs (Greenhouse, Lever, Ashby, RemoteOK, Remotive)', value: 'ats_jobs' },
+					{ name: 'ATS Jobs (10 Boards: Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Breezy, HN Hiring, RemoteOK, Remotive)', value: 'ats_jobs' },
 					{ name: 'BBB (Better Business Bureau)', value: 'bbb' },
 					{ name: 'Bluesky', value: 'bluesky' },
 					{ name: 'Chrome Web Store', value: 'chrome_web_store' },
@@ -83,7 +106,7 @@ export class PrivateByteScraper implements INodeType {
 					{ name: 'crates.io', value: 'crates_io' },
 					{ name: 'DefiLlama', value: 'defillama' },
 					{ name: 'DexScreener', value: 'dexscreener' },
-					{ name: 'Domain Intel', value: 'domain_intel' },
+					{ name: 'Domain Intel (DNS, 65+ Tech Stack, CT Subdomains)', value: 'domain_intel' },
 					{ name: 'Facebook & Ad Library', value: 'facebook' },
 					{ name: 'GitHub', value: 'github' },
 					{ name: 'GLEIF (LEI Registry)', value: 'gleif' },
@@ -100,13 +123,14 @@ export class PrivateByteScraper implements INodeType {
 					{ name: 'LinkedIn Jobs', value: 'linkedin_jobs' },
 					{ name: 'Linktree', value: 'linktree' },
 					{ name: 'npm', value: 'npm' },
+					{ name: 'OpenAlex (250M+ Academic Works, Authors, Institutions)', value: 'openalex' },
 					{ name: 'OpenFDA', value: 'open_fda' },
 					{ name: 'Podcasts (Apple)', value: 'podcasts' },
 					{ name: 'Polymarket', value: 'polymarket' },
 					{ name: 'Product Hunt', value: 'producthunt' },
 					{ name: 'PyPI', value: 'pypi' },
 					{ name: 'Reddit', value: 'reddit' },
-					{ name: 'SEC EDGAR', value: 'sec_edgar' },
+					{ name: 'SEC EDGAR (Filings, Form 4 Insiders, Form 13F Whales)', value: 'sec_edgar' },
 					{ name: 'Shopify', value: 'shopify' },
 					{ name: 'Snapchat', value: 'snapchat' },
 					{ name: 'SoundCloud', value: 'soundcloud' },
@@ -120,8 +144,9 @@ export class PrivateByteScraper implements INodeType {
 					{ name: 'X / Twitter', value: 'twitter' },
 					{ name: 'UK Companies House', value: 'uk_companies_house' },
 					{ name: 'USASpending.gov', value: 'usaspending' },
-					{ name: 'Web Reader Pro (Markdown, Map, Crawl, Contacts)', value: 'web_reader' },
+					{ name: 'Web Reader Pro (Markdown, Map, Crawl, Contacts, Product)', value: 'web_reader' },
 					{ name: 'Web SERP & Autocomplete', value: 'web_serp' },
+					{ name: 'Wikipedia (Search, Summary, RAG Article)', value: 'wikipedia' },
 					{ name: 'WordPress Plugins', value: 'wordpress_plugins' },
 					{ name: 'Yahoo Finance', value: 'yahoo_finance' },
 					{ name: 'Y Combinator', value: 'yc' },
@@ -134,7 +159,8 @@ export class PrivateByteScraper implements INodeType {
 				type: 'string',
 				default: 'products',
 				required: true,
-				description: 'Endpoint action (e.g. products, leads, greenhouse, lever, ashby, markdown, map, crawl, contacts, app, reviews, profile, search, markets, insider_trades). Browse all actions at https://my.privatebyte.com/api/v1/data',
+				description:
+					'Endpoint action (e.g. products, leads, greenhouse, smartrecruiters, hn_hiring, markdown, contacts, product, tech, subdomains, works, summary, 13f, insider_trades). Browse all 206 actions at https://my.privatebyte.com/api/v1/data',
 			},
 			{
 				displayName: 'Payload (JSON)',
@@ -142,14 +168,49 @@ export class PrivateByteScraper implements INodeType {
 				type: 'json',
 				default: '{"target": "allbirds.com", "limit": 20}',
 				required: true,
-				description: 'Request JSON body for the selected platform/operation (see https://privatebyte.com/data or GET https://my.privatebyte.com/api/v1/data)',
+				displayOptions: { show: { requestMode: ['single'] } },
+				description: 'Request JSON body for the selected platform/operation (see https://privatebyte.com/data)',
+			},
+			{
+				displayName: 'Batch Items (JSON Array)',
+				name: 'batchItemsJson',
+				type: 'json',
+				default: '[{"target": "stripe.com"}, {"target": "linear.app"}, {"target": "vercel.com"}]',
+				required: true,
+				displayOptions: { show: { requestMode: ['batch'] } },
+				description: 'Array of 1 to 50 input objects to run in parallel against the selected platform/operation',
+			},
+			{
+				displayName: 'Concurrency',
+				name: 'concurrency',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 6 },
+				default: 4,
+				displayOptions: { show: { requestMode: ['batch'] } },
+				description: 'Parallel workers (1 to 6)',
+			},
+			{
+				displayName: 'Stop On Insufficient Balance',
+				name: 'stopOnInsufficientBalance',
+				type: 'boolean',
+				default: true,
+				displayOptions: { show: { requestMode: ['batch'] } },
+				description: 'Whether to stop remaining queued items immediately if a 402 insufficient balance error occurs',
+			},
+			{
+				displayName: 'Idempotency Key',
+				name: 'idempotencyKey',
+				type: 'string',
+				default: '',
+				description: 'Optional idempotency key to prevent duplicate charges on retries (auto-generated when left blank)',
 			},
 			{
 				displayName: 'Split Records Into Items',
 				name: 'splitRecords',
 				type: 'boolean',
 				default: true,
-				description: 'Whether to emit each record in the response payload as its own n8n item (disable to return the full Data API response envelope including request_id and charged_micros)',
+				description:
+					'Whether to emit each record in the response payload (or batch results[]) as its own n8n item',
 			},
 		],
 	};
@@ -159,17 +220,62 @@ export class PrivateByteScraper implements INodeType {
 		const out: INodeExecutionData[] = [];
 		for (let i = 0; i < items.length; i++) {
 			try {
+				const requestMode = (this.getNodeParameter('requestMode', i, 'single') as string) || 'single';
 				const platform = normalizePlatformSlug(this.getNodeParameter('platform', i) as string);
 				const operation = (this.getNodeParameter('operation', i) as string).trim();
-				const rawPayload = this.getNodeParameter('payloadJson', i);
 				const splitRecords = this.getNodeParameter('splitRecords', i) as boolean;
-				const body = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
-				const res = (await this.helpers.httpRequestWithAuthentication.call(this, 'privateByteApi', {
+				const customIdem = (this.getNodeParameter('idempotencyKey', i, '') as string).trim();
+
+				if (requestMode === 'batch') {
+					const rawBatch = this.getNodeParameter('batchItemsJson', i);
+					const batchItems = typeof rawBatch === 'string' ? JSON.parse(rawBatch) : rawBatch;
+					if (!Array.isArray(batchItems) || batchItems.length === 0 || batchItems.length > 50) {
+						throw new Error('Batch Items must be a JSON array containing 1 to 50 items.');
+					}
+					const concurrency = this.getNodeParameter('concurrency', i, 4) as number;
+					const stopOnInsufficientBalance = this.getNodeParameter(
+						'stopOnInsufficientBalance',
+						i,
+						true,
+					) as boolean;
+					const res = (await pbRequest(this, 'privateByteApi', {
+						method: 'POST',
+						path: '/api/v1/data/batch',
+						body: {
+							endpoint: `${platform}/${operation}`,
+							concurrency,
+							stopOnInsufficientBalance,
+							items: batchItems,
+						},
+						idempotent: true,
+						idempotencyKey: customIdem || makeIdempotencyKey(),
+					})) as IDataObject;
+					if (splitRecords && Array.isArray(res.results)) {
+						for (const r of res.results) {
+							out.push({
+								json:
+									r !== null && typeof r === 'object' && !Array.isArray(r)
+										? (r as IDataObject)
+										: ({ value: r } as IDataObject),
+								pairedItem: { item: i },
+							});
+						}
+					} else {
+						out.push({ json: res, pairedItem: { item: i } });
+					}
+					continue;
+				}
+
+				const rawPayload = this.getNodeParameter('payloadJson', i);
+				const body = (typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload) as IDataObject;
+				const res = (await pbRequest(this, 'privateByteApi', {
 					method: 'POST',
-					url: `https://my.privatebyte.com/api/v1/data/run/${encodeURIComponent(platform)}/${encodeURIComponent(operation)}`,
+					path: `/api/v1/data/run/${encodeURIComponent(platform)}/${encodeURIComponent(operation)}`,
 					body,
-					json: true,
+					idempotent: true,
+					idempotencyKey: customIdem || undefined,
 				})) as IDataObject;
+
 				if (splitRecords) {
 					const records = extractRecords(res);
 					if (records !== null) {

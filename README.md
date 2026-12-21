@@ -1,31 +1,58 @@
 # n8n-nodes-privatebyte
 
-Official [PrivateByte Data API](https://privatebyte.com/data) community node for **n8n**.
+Official **PrivateByte** node suite for [n8n](https://n8n.io/) — **6 AI-Agent-ready (`usableAsTool: true`) nodes** covering PrivateByte's entire cloud, networking, and data infrastructure with zero runtime dependencies:
 
-Extract structured JSON from **56 platforms / 195 live endpoints** with pay-per-success billing (`$0` on failed calls, `$0.10` free starter credit on new verified accounts) and zero proxy configuration.
+| Node | SKU | Credential | Highlights |
+|---|---|---|---|
+| **PrivateByte Data API** | Structured Data & Batch API | `PrivateByte Data API` (`pbs_...`) | **57 platforms / 206 endpoints** + **50x Parallel Batch** (`POST /api/v1/data/batch`). Web Reader Pro (`markdown`, `map`, `crawl`, `contacts`, `product`), Domain Intel (`lookup`, `tech`, `subdomains`), 10 ATS Job Boards, Google Maps Leads, Google Play, OpenAlex, Wikipedia, SEC EDGAR (`13f`, `insider_trades`), Shopify, TikTok, YouTube, Polymarket & more. `$0` on failed calls. |
+| **PrivateByte Web Unlocker** | Phantom Web Unlocker | `PrivateByte Data API` (`pbs_...`) | Fetch JS-rendered or anti-bot protected URLs as clean LLM-ready Markdown, HTML, or JSON across **US (Dallas), UK (London), and NL (Amsterdam)** with automatic failover. Single URL or **20x parallel batch**. |
+| **PrivateByte Gateway** | Dedicated Static IP WireGuard VPN | `PrivateByte Cloud API` (`pb_...`) | List/inspect Gateways, download WireGuard configs (`device`, `linux`, `router`), register/rotate device public keys, run live tunnel/reachability/egress diagnostics, set rDNS (PTR), change Mbps tiers, organize folders & tags. |
+| **PrivateByte Agent Sandbox** | Ephemeral Linux Sandboxes | `PrivateByte Cloud API` (`pb_...`) | **One-Shot Ephemeral Code Runner** (create → upload file → execute Python/Node/Go/Shell → read output → auto-destroy even on error!), plus persistent sandbox lifecycle (`create`, `exec`, `files`, `snapshots`, `sleep`, `wake`, `extend`, `destroy`). |
+| **PrivateByte Proxies** | Residential / Mobile / Static ISP | `PrivateByte Cloud API` (`pb_...`) | Live balance/usage, 1d/7d/30d spend breakdown, dedicated static ISP IP inventory, live geo exit-IP testing, dynamic IPv4 whitelist add/remove, whitelist-only ACL toggle, and credential rotation. |
+| **PrivateByte Cloud VPS** | KVM Cloud Compute | `PrivateByte Cloud API` (`pb_...`) | List/inspect servers, live CPU/RAM/disk/network usage, power controls (`start`, `stop`, `restart`, `forceStop`, `ping`), pre-deploy snapshots & backups, ordered firewall rules, and rDNS (PTR). |
 
-## Highlights in `0.2.0`
-- **Fixed self-serve portal auth:** Connects directly to `https://my.privatebyte.com/api/v1/data/run/{platform}/{action}` with `Authorization: Bearer pbs_...` and verifies credentials against `GET /api/v1/data/usage-summary`.
-- **12 new Wave 12/13 endpoints + full 56-platform catalog:**
-  - **Web Reader Pro (`web_reader`):** `markdown`, `map` (sitemap/URL discovery), `crawl` (BFS multi-page Markdown), `contacts` (emails, phones, socials, tech stack)
-  - **ATS Jobs (`ats_jobs`):** `greenhouse`, `lever`, `ashby`, `remoteok`, `remotive`
-  - **Google Maps Leads (`google_maps`):** `leads` (Maps search + concurrent website email/social/tech enrichment), `search`, `autocomplete`
-  - **Google Play Store (`google_play`):** `search`, `app`, `reviews`
-  - Plus **TikTok, YouTube, Instagram, X/Twitter, Reddit, LinkedIn, Facebook, Amazon, Shopify, App Store, Steam, Polymarket, Kalshi, SEC EDGAR, DexScreener, DefiLlama, Yahoo Finance, CoinGecko, GitHub, Hugging Face, BBB, OpenFDA**, and more.
-- **Smart record splitting & `continueOnFail`:** Unwraps `data.records` / list envelopes cleanly with proper `pairedItem` linking.
+---
 
 ## Installation
-In n8n: **Settings → Community Nodes → Install** → enter `n8n-nodes-privatebyte`.
 
-## Credentials
-1. Sign in at [my.privatebyte.com/data](https://my.privatebyte.com/data) (new verified accounts include `$0.10` in free starter credit).
-2. Create a Data API key (`pbs_...`) or use a general API key (`pb_...`).
-3. In n8n, create a **PrivateByte Data API** credential and paste your key.
+### In n8n (Community Nodes)
+1. Open **Settings → Community Nodes** in your n8n instance.
+2. Click **Install** and enter `n8n-nodes-privatebyte`.
+3. Restart n8n if prompted — all 6 PrivateByte nodes appear in your node picker and AI Agent tool list.
 
-## Examples
-- **Google Maps enriched leads:** platform `google_maps`, operation `leads`, payload `{"target": "dental clinics in Austin TX", "limit": 10}`
-- **Website contacts & emails:** platform `web_reader`, operation `contacts`, payload `{"target": "stripe.com", "limit": 4}`
-- **Greenhouse jobs:** platform `ats_jobs`, operation `greenhouse`, payload `{"target": "stripe", "query": "engineer", "limit": 25}`
-- **Shopify catalog:** platform `shopify`, operation `products`, payload `{"target": "allbirds.com", "limit": 20}`
+### Credentials
+1. **PrivateByte Data API (`pbs_...`):** Powers **PrivateByte Data API** and **PrivateByte Web Unlocker**. Create a key at [my.privatebyte.com/data](https://my.privatebyte.com/data) (new verified accounts include `$0.10` free starter credit, no card required, `$0` on failed calls).
+2. **PrivateByte Cloud API (`pb_...`):** Powers **PrivateByte Gateway**, **PrivateByte Agent Sandbox**, **PrivateByte Proxies**, and **PrivateByte Cloud VPS**. Create a scoped API key at [my.privatebyte.com/account/api-keys](https://my.privatebyte.com/account/api-keys).
 
-Browse all 195 live endpoints & schemas at [my.privatebyte.com/api/v1/data](https://my.privatebyte.com/api/v1/data).
+---
+
+## Ready-to-Import Workflow Templates (`templates/`)
+
+See [`templates/README.md`](./templates/README.md) for all **11 copy-paste JSON workflows**:
+1. `01-google-maps-leads-to-sheets.json` — Local business leads + crawled emails → Google Sheets
+2. `02-ats-jobs-monitor-to-slack.json` — Greenhouse/Lever/Ashby/SmartRecruiters ATS watcher → Slack
+3. `03-shopify-competitor-price-monitor.json` — Shopify store product & price tracker
+4. `04-bulk-website-contacts-enrichment.json` — 50-domain bulk website contacts & tech stack enricher
+5. `05-sec-edgar-polymarket-quant-alert.json` — SEC Form 4 / 13F + Polymarket quant digest
+6. `06-gateway-onboarding-wireguard-to-slack.json` — Webhook → Register WireGuard Key → Fetch Config → Tag Gateway
+7. `07-gateway-tunnel-health-monitor.json` — Hourly Gateway tunnel & 1h traffic health monitor
+8. `08-ai-agent-sandbox-python-runner.json` — Isolated One-Shot Python sandbox runner with automatic cleanup
+9. `09-web-unlocker-protected-page-monitor.json` — Multi-region Batch Web Unlocker Markdown page monitor
+10. `10-proxy-dynamic-ip-whitelist-sync.json` — Dynamic server IP → Proxy IPv4 whitelist + exit-IP test
+11. `11-vps-incident-snapshot-and-restart.json` — Alert webhook → Forensic Cloud VPS snapshot → Restart
+
+---
+
+## Development & Testing
+
+```bash
+npm install
+npm run build
+npm test
+```
+
+## Links
+- Data API Docs & Catalog: https://privatebyte.com/data
+- Portal & API Keys: https://my.privatebyte.com
+- Official TypeScript & Python SDKs: https://github.com/privatebyte-com/privatebyte-data-sdk
+- Remote MCP Server (`49` tools): `https://mcp.privatebyte.com/mcp`

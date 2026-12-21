@@ -1,39 +1,55 @@
 {
   "name": "n8n-nodes-privatebyte",
-  "version": "0.2.0",
-  "description": "Official PrivateByte Data API node for n8n — 56 platforms, 195 structured JSON endpoints (Web Reader Pro, ATS Jobs, Google Maps Leads, Google Play, TikTok, YouTube, Instagram, Amazon, Shopify, LinkedIn, X/Twitter, Reddit, Polymarket, SEC EDGAR, and more).",
+  "version": "0.3.0",
+  "description": "Official PrivateByte suite for n8n (6 AI-Agent-ready nodes) — Data API (57 platforms / 206 endpoints + 50x Batch), Web Unlocker (US/UK/NL), Agent Sandboxes (ephemeral Python/Node/Go Linux execution), Gateway (Dedicated Static IP WireGuard VPN), Proxies, and Cloud VPS.",
   "keywords": [
     "n8n-community-node-package",
     "privatebyte",
     "data-api",
+    "web-unlocker",
+    "agent-sandbox",
+    "code-interpreter",
+    "gateway",
+    "wireguard",
+    "static-ip",
+    "vpn",
+    "proxies",
+    "vps",
+    "cloud",
     "scraper",
     "web-reader",
     "google-maps",
     "ats-jobs",
-    "google-play",
-    "tiktok",
-    "youtube",
-    "instagram",
-    "shopify",
-    "polymarket",
-    "sec-edgar"
+    "ai-agent-tools"
   ],
   "license": "MIT",
   "homepage": "https://privatebyte.com/data",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/privatebyte-com/n8n-nodes-privatebyte.git"
+  },
   "main": "index.js",
   "scripts": {
-    "build": "tsc"
+    "build": "tsc && node scripts/copy-icons.js",
+    "test": "node --test test/*.test.mjs"
   },
   "files": [
-    "dist"
+    "dist",
+    "templates"
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
     "credentials": [
-      "dist/credentials/PrivateByteApi.credentials.js"
+      "dist/credentials/PrivateByteApi.credentials.js",
+      "dist/credentials/PrivateByteCloudApi.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/PrivateByteScraper/PrivateByteScraper.node.js"
+      "dist/nodes/PrivateByteScraper/PrivateByteScraper.node.js",
+      "dist/nodes/PrivateByteWebUnlocker/PrivateByteWebUnlocker.node.js",
+      "dist/nodes/PrivateByteGateway/PrivateByteGateway.node.js",
+      "dist/nodes/PrivateByteSandbox/PrivateByteSandbox.node.js",
+      "dist/nodes/PrivateByteProxies/PrivateByteProxies.node.js",
+      "dist/nodes/PrivateByteCloudVps/PrivateByteCloudVps.node.js"
     ]
   },
   "devDependencies": {
