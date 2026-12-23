@@ -1,0 +1,40 @@
+{
+  "name": "PrivateByte Trigger — Real-Time New ATS Job Postings (Auto-Deduplicated)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Create a free Data API key at **https://my.privatebyte.com/data** (includes **$0.10 free starter credit**, no card required, **$0 on failed calls**).\n2. Select your **PrivateByte Data API** credential on the Trigger node.\n3. Choose any of the 10 ATS boards (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Breezy, HN Hiring, RemoteOK, Remotive), set your poll interval, and activate.",
+        "height": 220,
+        "width": 360
+      },
+      "id": "note-setup-12",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 40]
+    },
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyHour" }] },
+        "triggerEvent": "atsJobs",
+        "atsBoard": "greenhouse",
+        "atsTarget": "stripe",
+        "atsQuery": "engineer",
+        "atsLocation": "Remote",
+        "limit": 25
+      },
+      "id": "pb-trig-ats",
+      "name": "On New ATS Job Posting",
+      "type": "n8n-nodes-privatebyte.privateByteTrigger",
+      "typeVersion": 1,
+      "position": [220, 320],
+      "credentials": {
+        "privateByteApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Data API" }
+      }
+    }
+  ],
+  "connections": {},
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

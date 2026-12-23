@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-privatebyte",
-  "version": "0.3.0",
-  "description": "Official PrivateByte suite for n8n (6 AI-Agent-ready nodes) — Data API (57 platforms / 206 endpoints + 50x Batch), Web Unlocker (US/UK/NL), Agent Sandboxes (ephemeral Python/Node/Go Linux execution), Gateway (Dedicated Static IP WireGuard VPN), Proxies, and Cloud VPS.",
+  "version": "0.4.0",
+  "description": "Official PrivateByte suite for n8n (7 nodes: 6 AI-Agent-ready action nodes + polling Trigger) — Data API (57 platforms / 206 endpoints + 50x Batch), Web Unlocker (US/UK/NL), Agent Sandboxes (ephemeral Python/Node/Go Linux execution), Gateway (Dedicated Static IP WireGuard VPN), Proxies, Cloud VPS, and 24/7 Polling Triggers.",
   "keywords": [
     "n8n-community-node-package",
     "privatebyte",
@@ -16,6 +16,7 @@
     "proxies",
     "vps",
     "cloud",
+    "trigger",
     "scraper",
     "web-reader",
     "google-maps",
@@ -23,7 +24,7 @@
     "ai-agent-tools"
   ],
   "license": "MIT",
-  "homepage": "https://privatebyte.com/data",
+  "homepage": "https://privatebyte.com/n8n",
   "repository": {
     "type": "git",
     "url": "https://github.com/privatebyte-com/n8n-nodes-privatebyte.git"
@@ -49,7 +50,8 @@
       "dist/nodes/PrivateByteGateway/PrivateByteGateway.node.js",
       "dist/nodes/PrivateByteSandbox/PrivateByteSandbox.node.js",
       "dist/nodes/PrivateByteProxies/PrivateByteProxies.node.js",
-      "dist/nodes/PrivateByteCloudVps/PrivateByteCloudVps.node.js"
+      "dist/nodes/PrivateByteCloudVps/PrivateByteCloudVps.node.js",
+      "dist/nodes/PrivateByteTrigger/PrivateByteTrigger.node.js"
     ]
   },
   "devDependencies": {

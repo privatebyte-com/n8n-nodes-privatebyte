@@ -1,15 +1,41 @@
 {
-  "name": "PrivateByte — Daily Shopify Competitor Catalog & Price Monitor",
+  "name": "PrivateByte \u2014 Daily Shopify Competitor Catalog & Price Monitor",
   "nodes": [
     {
       "parameters": {
-        "rule": { "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 8 }] }
+        "content": "## Quick Setup (30s)\n1. Create a free Data API key at **https://my.privatebyte.com/data** (includes **$0.10 free starter credit**, no card required, **$0 on failed calls**).\n2. Select your **PrivateByte Data API** credential on the PrivateByte node.\n3. Click **Execute Workflow** (or activate on a schedule).",
+        "height": 210,
+        "width": 360
+      },
+      "id": "note-pb-setup",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
       },
       "id": "schedule-shopify",
       "name": "Daily at 08:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -22,7 +48,10 @@
       "name": "Fetch Shopify Products",
       "type": "n8n-nodes-privatebyte.privateByteScraper",
       "typeVersion": 1,
-      "position": [460, 300],
+      "position": [
+        460,
+        300
+      ],
       "credentials": {
         "privateByteApi": {
           "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
@@ -38,33 +67,77 @@
       "name": "Format Price Snapshot",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [700, 300]
+      "position": [
+        700,
+        300
+      ]
     },
     {
       "parameters": {
         "operation": "append",
-        "documentId": { "__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID" },
-        "sheetName": { "__rl": true, "mode": "name", "value": "PriceSnapshots" },
-        "columns": { "mappingMode": "autoMapInputData" }
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "PriceSnapshots"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData"
+        }
       },
       "id": "sheets-prices",
       "name": "Log Snapshot to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [940, 300]
+      "position": [
+        940,
+        300
+      ]
     }
   ],
   "connections": {
     "Daily at 08:00": {
-      "main": [[{ "node": "Fetch Shopify Products", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Fetch Shopify Products",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Fetch Shopify Products": {
-      "main": [[{ "node": "Format Price Snapshot", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Format Price Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Format Price Snapshot": {
-      "main": [[{ "node": "Log Snapshot to Google Sheets", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Log Snapshot to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": false }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

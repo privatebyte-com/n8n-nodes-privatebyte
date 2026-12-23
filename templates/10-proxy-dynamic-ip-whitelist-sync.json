@@ -1,6 +1,21 @@
 {
-  "name": "PrivateByte Proxies — Dynamic Server IP Whitelist & Health Check",
+  "name": "PrivateByte Proxies \u2014 Dynamic Server IP Whitelist & Health Check",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Create a scoped Cloud API key at **https://my.privatebyte.com/account/api-keys**.\n2. Select your **PrivateByte Cloud API** credential on the PrivateByte node(s).\n3. Update your resource IDs/webhook settings and click **Execute Workflow**.",
+        "height": 210,
+        "width": 360
+      },
+      "id": "note-pb-setup",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
     {
       "parameters": {
         "httpMethod": "POST",
@@ -11,7 +26,10 @@
       "name": "Server IP Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -22,9 +40,15 @@
       "name": "Add IPv4 To Whitelist",
       "type": "n8n-nodes-privatebyte.privateByteProxies",
       "typeVersion": 1,
-      "position": [480, 300],
+      "position": [
+        480,
+        300
+      ],
       "credentials": {
-        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+        "privateByteCloudApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Cloud API"
+        }
       }
     },
     {
@@ -38,17 +62,47 @@
       "name": "Verify Proxy Exit IP",
       "type": "n8n-nodes-privatebyte.privateByteProxies",
       "typeVersion": 1,
-      "position": [740, 300],
+      "position": [
+        740,
+        300
+      ],
       "credentials": {
-        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+        "privateByteCloudApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Cloud API"
+        }
       }
     }
   ],
   "connections": {
-    "Server IP Webhook": { "main": [[{ "node": "Add IPv4 To Whitelist", "type": "main", "index": 0 }]] },
-    "Add IPv4 To Whitelist": { "main": [[{ "node": "Verify Proxy Exit IP", "type": "main", "index": 0 }]] }
+    "Server IP Webhook": {
+      "main": [
+        [
+          {
+            "node": "Add IPv4 To Whitelist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add IPv4 To Whitelist": {
+      "main": [
+        [
+          {
+            "node": "Verify Proxy Exit IP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": false }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

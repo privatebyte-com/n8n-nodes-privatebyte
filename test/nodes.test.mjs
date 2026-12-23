@@ -27,9 +27,9 @@ function makeMockCtx(params, handler, { items = [{}], continueOnFail = false } =
 	return { ctx, calls };
 }
 
-test('package.json manifest registers 2 credentials and 6 usableAsTool nodes with SVG icons', () => {
+test('package.json manifest registers 2 credentials and 7 nodes with SVG icons and .node.json codex files', () => {
 	assert.equal(pkg.n8n.credentials.length, 2);
-	assert.equal(pkg.n8n.nodes.length, 6);
+	assert.equal(pkg.n8n.nodes.length, 7);
 	for (const rel of pkg.n8n.credentials) {
 		const full = path.resolve(new URL('..', import.meta.url).pathname, rel);
 		assert.ok(fs.existsSync(full), `Missing credential build: ${rel}`);
@@ -43,11 +43,19 @@ test('package.json manifest registers 2 credentials and 6 usableAsTool nodes wit
 		assert.ok(fs.existsSync(full), `Missing node build: ${rel}`);
 		const svgPath = path.join(path.dirname(full), 'privatebyte.svg');
 		assert.ok(fs.existsSync(svgPath), `Missing SVG icon next to ${rel}`);
+		const codexPath = full.replace(/\.node\.js$/, '.node.json');
+		assert.ok(fs.existsSync(codexPath), `Missing codex .node.json next to ${rel}`);
+		const codex = JSON.parse(fs.readFileSync(codexPath, 'utf8'));
+		assert.ok(Array.isArray(codex.alias) && codex.alias.length >= 5, `Codex aliases missing in ${codexPath}`);
 		const mod = require(full);
-		const Cls = Object.values(mod).find((v) => typeof v === 'function' && v.prototype?.execute);
+		const Cls = Object.values(mod).find((v) => typeof v === 'function' && (v.prototype?.execute || v.prototype?.poll));
 		const inst = new Cls();
-		assert.equal(inst.description.usableAsTool, true, `${inst.description.name} must set usableAsTool: true`);
 		assert.equal(inst.description.icon, 'file:privatebyte.svg');
+		if (inst.description.polling) {
+			assert.deepEqual(inst.description.inputs, []);
+		} else {
+			assert.equal(inst.description.usableAsTool, true, `${inst.description.name} must set usableAsTool: true`);
+		}
 	}
 });
 
@@ -262,4 +270,100 @@ test('PrivateByteProxies and PrivateByteCloudVps build strict contract requests'
 		rule: { direction: 'in', protocol: 'tcp', port: '22', ip: '198.51.100.5', action: 'drop', comment: 'n8n-ban' },
 		confirm: 99,
 	});
+});
+
+test('PrivateByteTrigger deduplicates ATS jobs, detects Shopify price drops, and guards Gateway/Proxy alerts', async () => {
+	const { PrivateByteTrigger } = require('../dist/nodes/PrivateByteTrigger/PrivateByteTrigger.node.js');
+	const trig = new PrivateByteTrigger();
+
+	function makePollCtx(params, handler, { mode = 'trigger', staticData = {} } = {}) {
+		return {
+			staticData,
+			ctx: {
+				getMode: () => mode,
+				getWorkflowStaticData: () => staticData,
+				getNodeParameter: (name, fallback) =>
+					Object.prototype.hasOwnProperty.call(params, name) ? params[name] : fallback,
+				helpers: {
+					httpRequestWithAuthentication: async (_cred, opts) => handler(opts),
+				},
+			},
+		};
+	}
+
+	// 1. ATS Jobs: first poll seeds silently, second poll emits only brand-new job
+	const atsState = {};
+	let pollNum = 0;
+	const p1 = makePollCtx(
+		{ triggerEvent: 'atsJobs', atsBoard: 'greenhouse', atsTarget: 'stripe', atsQuery: '', atsLocation: '', limit: 10 },
+		() => {
+			pollNum += 1;
+			return {
+				data: {
+					records:
+						pollNum === 1
+							? [{ id: 'j1', title: 'Staff Eng' }]
+							: [{ id: 'j1', title: 'Staff Eng' }, { id: 'j2', title: 'AI Eng' }],
+				},
+			};
+		},
+		{ staticData: atsState },
+	);
+	assert.equal(await trig.poll.call(p1.ctx), null);
+	const [atsNew] = await trig.poll.call(p1.ctx);
+	assert.equal(atsNew.length, 1);
+	assert.equal(atsNew[0].json.id, 'j2');
+
+	// 2. Shopify: detects price_drop + new_product
+	const shopState = {};
+	let sPoll = 0;
+	const pShop = makePollCtx(
+		{ triggerEvent: 'shopifyProducts', shopifyDomain: 'allbirds.com', limit: 10 },
+		() => {
+			sPoll += 1;
+			return {
+				data: {
+					records:
+						sPoll === 1
+							? [{ id: 'p1', title: 'Runner', price: 110 }]
+							: [
+									{ id: 'p1', title: 'Runner', price: 89 },
+									{ id: 'p2', title: 'Lounger', price: 95 },
+								],
+				},
+			};
+		},
+		{ staticData: shopState },
+	);
+	assert.equal(await trig.poll.call(pShop.ctx), null);
+	const [shopEvents] = await trig.poll.call(pShop.ctx);
+	assert.equal(shopEvents.length, 2);
+	assert.equal(shopEvents[0].json.change_type, 'price_drop');
+	assert.equal(shopEvents[0].json.previous_price, 110);
+	assert.equal(shopEvents[0].json.current_price, 89);
+	assert.equal(shopEvents[1].json.change_type, 'new_product');
+
+	// 3. Gateway health: silent when ok, fires when unhealthy
+	const pGwOk = makePollCtx(
+		{ triggerEvent: 'gatewayHealth', gatewayId: 42, alertOnlyOnIssue: true },
+		() => ({ ok: true }),
+	);
+	assert.equal(await trig.poll.call(pGwOk.ctx), null);
+	const pGwBad = makePollCtx(
+		{ triggerEvent: 'gatewayHealth', gatewayId: 42, alertOnlyOnIssue: true },
+		() => ({ ok: false, reason: 'no_handshake' }),
+	);
+	const [gwAlert] = await trig.poll.call(pGwBad.ctx);
+	assert.equal(gwAlert[0].json.healthy, false);
+
+	// 4. Proxy spend: fires once per UTC day when exceeded
+	const proxyState = {};
+	const pSpend = makePollCtx(
+		{ triggerEvent: 'proxySpend', spendThresholdUsd: 10 },
+		() => ({ total: { spend_minor: 1450 } }),
+		{ staticData: proxyState },
+	);
+	const [spendAlert] = await trig.poll.call(pSpend.ctx);
+	assert.equal(spendAlert[0].json.spend_usd, 14.5);
+	assert.equal(await trig.poll.call(pSpend.ctx), null);
 });

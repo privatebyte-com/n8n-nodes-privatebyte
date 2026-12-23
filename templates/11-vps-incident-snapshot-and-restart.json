@@ -1,6 +1,21 @@
 {
-  "name": "PrivateByte Cloud VPS — Incident Pre-Recovery Snapshot & Restart",
+  "name": "PrivateByte Cloud VPS \u2014 Incident Pre-Recovery Snapshot & Restart",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Create a scoped Cloud API key at **https://my.privatebyte.com/account/api-keys**.\n2. Select your **PrivateByte Cloud API** credential on the PrivateByte node(s).\n3. Update your resource IDs/webhook settings and click **Execute Workflow**.",
+        "height": 210,
+        "width": 360
+      },
+      "id": "note-pb-setup",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
     {
       "parameters": {
         "httpMethod": "POST",
@@ -11,7 +26,10 @@
       "name": "Monitoring Alert Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -24,9 +42,15 @@
       "name": "Take Forensic Snapshot",
       "type": "n8n-nodes-privatebyte.privateByteCloudVps",
       "typeVersion": 1,
-      "position": [480, 300],
+      "position": [
+        480,
+        300
+      ],
       "credentials": {
-        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+        "privateByteCloudApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Cloud API"
+        }
       }
     },
     {
@@ -39,17 +63,47 @@
       "name": "Restart Cloud VPS",
       "type": "n8n-nodes-privatebyte.privateByteCloudVps",
       "typeVersion": 1,
-      "position": [740, 300],
+      "position": [
+        740,
+        300
+      ],
       "credentials": {
-        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+        "privateByteCloudApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Cloud API"
+        }
       }
     }
   ],
   "connections": {
-    "Monitoring Alert Webhook": { "main": [[{ "node": "Take Forensic Snapshot", "type": "main", "index": 0 }]] },
-    "Take Forensic Snapshot": { "main": [[{ "node": "Restart Cloud VPS", "type": "main", "index": 0 }]] }
+    "Monitoring Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Take Forensic Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take Forensic Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Restart Cloud VPS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": false }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

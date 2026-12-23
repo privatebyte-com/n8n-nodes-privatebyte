@@ -1,13 +1,31 @@
 {
-  "name": "PrivateByte — Google Maps Enriched Leads (Emails & Socials) to Google Sheets",
+  "name": "PrivateByte \u2014 Google Maps Enriched Leads (Emails & Socials) to Google Sheets",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Create a free Data API key at **https://my.privatebyte.com/data** (includes **$0.10 free starter credit**, no card required, **$0 on failed calls**).\n2. Select your **PrivateByte Data API** credential on the PrivateByte node.\n3. Click **Execute Workflow** (or activate on a schedule).",
+        "height": 210,
+        "width": 360
+      },
+      "id": "note-pb-setup",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
     {
       "parameters": {},
       "id": "trigger-manual",
       "name": "When clicking Execute Workflow",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [240, 300]
+      "position": [
+        240,
+        300
+      ]
     },
     {
       "parameters": {
@@ -20,7 +38,10 @@
       "name": "Google Maps Enriched Leads",
       "type": "n8n-nodes-privatebyte.privateByteScraper",
       "typeVersion": 1,
-      "position": [480, 300],
+      "position": [
+        480,
+        300
+      ],
       "credentials": {
         "privateByteApi": {
           "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
@@ -36,33 +57,77 @@
       "name": "Flatten Lead Columns",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [720, 300]
+      "position": [
+        720,
+        300
+      ]
     },
     {
       "parameters": {
         "operation": "append",
-        "documentId": { "__rl": true, "mode": "id", "value": "REPLACE_WITH_GOOGLE_SHEET_ID" },
-        "sheetName": { "__rl": true, "mode": "name", "value": "Leads" },
-        "columns": { "mappingMode": "autoMapInputData" }
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData"
+        }
       },
       "id": "sheets-append",
       "name": "Append Leads to Google Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
-      "position": [960, 300]
+      "position": [
+        960,
+        300
+      ]
     }
   ],
   "connections": {
     "When clicking Execute Workflow": {
-      "main": [[{ "node": "Google Maps Enriched Leads", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Google Maps Enriched Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Google Maps Enriched Leads": {
-      "main": [[{ "node": "Flatten Lead Columns", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Flatten Lead Columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Flatten Lead Columns": {
-      "main": [[{ "node": "Append Leads to Google Sheets", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Append Leads to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": false }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

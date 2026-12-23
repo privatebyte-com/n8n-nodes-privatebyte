@@ -1,0 +1,52 @@
+{
+  "name": "PrivateByte Trigger — Gateway Tunnel Health & Proxy Spend Guardrail",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Create a scoped Cloud API key at **https://my.privatebyte.com/account/api-keys**.\n2. Attach your **PrivateByte Cloud API** credential to both trigger nodes.\n3. Enter your Gateway ID and daily Proxy spend limit (USD), connect Slack/Telegram/PagerDuty, and activate.",
+        "height": 220,
+        "width": 380
+      },
+      "id": "note-setup-15",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 20]
+    },
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyX", "value": 15, "unit": "minutes" }] },
+        "triggerEvent": "gatewayHealth",
+        "gatewayId": 12345,
+        "alertOnlyOnIssue": true
+      },
+      "id": "pb-trig-gw",
+      "name": "On Gateway Tunnel Disconnect",
+      "type": "n8n-nodes-privatebyte.privateByteTrigger",
+      "typeVersion": 1,
+      "position": [220, 290],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyHour" }] },
+        "triggerEvent": "proxySpend",
+        "spendThresholdUsd": 25
+      },
+      "id": "pb-trig-proxy",
+      "name": "On Proxy Daily Spend Threshold",
+      "type": "n8n-nodes-privatebyte.privateByteTrigger",
+      "typeVersion": 1,
+      "position": [220, 490],
+      "credentials": {
+        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+      }
+    }
+  ],
+  "connections": {},
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

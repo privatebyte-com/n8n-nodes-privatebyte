@@ -1,0 +1,23 @@
+{
+  "node": "n8n-nodes-privatebyte.privateByteProxies",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Development", "Utility"],
+  "alias": [
+    "PrivateByte",
+    "Proxy",
+    "Proxies",
+    "Residential Proxy",
+    "ISP Proxy",
+    "Static ISP",
+    "SOCKS5",
+    "HTTP Proxy",
+    "Whitelist",
+    "ACL",
+    "Rotate"
+  ],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://my.privatebyte.com/account/api-keys" }],
+    "primaryDocumentation": [{ "url": "https://privatebyte.com/n8n" }]
+  }
+}

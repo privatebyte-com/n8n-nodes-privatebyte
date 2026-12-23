@@ -1,0 +1,36 @@
+{
+  "node": "n8n-nodes-privatebyte.privateByteScraper",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Data & Storage", "Marketing & Content", "Sales"],
+  "alias": [
+    "PrivateByte",
+    "Data API",
+    "Scraper",
+    "Web Reader",
+    "Firecrawl",
+    "Google Maps",
+    "Leads",
+    "ATS Jobs",
+    "Greenhouse",
+    "Lever",
+    "Ashby",
+    "TikTok",
+    "YouTube",
+    "Instagram",
+    "Amazon",
+    "Shopify",
+    "LinkedIn",
+    "SEC EDGAR",
+    "13F",
+    "Polymarket",
+    "OpenAlex",
+    "Wikipedia",
+    "Domain Intel",
+    "Batch"
+  ],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://my.privatebyte.com/data" }],
+    "primaryDocumentation": [{ "url": "https://privatebyte.com/data" }]
+  }
+}

@@ -1,9 +1,10 @@
 # n8n-nodes-privatebyte
 
-Official **PrivateByte** node suite for [n8n](https://n8n.io/) — **6 AI-Agent-ready (`usableAsTool: true`) nodes** covering PrivateByte's entire cloud, networking, and data infrastructure with zero runtime dependencies:
+Official **PrivateByte** node suite for [n8n](https://n8n.io/) — **7 first-class nodes (6 AI-Agent-ready `usableAsTool: true` action nodes + 1 24/7 polling Trigger)** with `.node.json` search aliases and zero runtime dependencies:
 
 | Node | SKU | Credential | Highlights |
 |---|---|---|---|
+| **PrivateByte Trigger** | 24/7 Polling Triggers | `Data API` or `Cloud API` | Auto-deduplicated polling triggers for **New ATS Job Postings** (10 boards), **New SEC Form 4/13F Filings**, **Shopify New Products & Price Drops**, **Gateway Tunnel Health Alerts**, **Proxy Daily Spend Guardrails**, and **Cloud VPS High CPU/RAM Alerts**. |
 | **PrivateByte Data API** | Structured Data & Batch API | `PrivateByte Data API` (`pbs_...`) | **57 platforms / 206 endpoints** + **50x Parallel Batch** (`POST /api/v1/data/batch`). Web Reader Pro (`markdown`, `map`, `crawl`, `contacts`, `product`), Domain Intel (`lookup`, `tech`, `subdomains`), 10 ATS Job Boards, Google Maps Leads, Google Play, OpenAlex, Wikipedia, SEC EDGAR (`13f`, `insider_trades`), Shopify, TikTok, YouTube, Polymarket & more. `$0` on failed calls. |
 | **PrivateByte Web Unlocker** | Phantom Web Unlocker | `PrivateByte Data API` (`pbs_...`) | Fetch JS-rendered or anti-bot protected URLs as clean LLM-ready Markdown, HTML, or JSON across **US (Dallas), UK (London), and NL (Amsterdam)** with automatic failover. Single URL or **20x parallel batch**. |
 | **PrivateByte Gateway** | Dedicated Static IP WireGuard VPN | `PrivateByte Cloud API` (`pb_...`) | List/inspect Gateways, download WireGuard configs (`device`, `linux`, `router`), register/rotate device public keys, run live tunnel/reachability/egress diagnostics, set rDNS (PTR), change Mbps tiers, organize folders & tags. |
@@ -28,7 +29,7 @@ Official **PrivateByte** node suite for [n8n](https://n8n.io/) — **6 AI-Agent-
 
 ## Ready-to-Import Workflow Templates (`templates/`)
 
-See [`templates/README.md`](./templates/README.md) for all **11 copy-paste JSON workflows**:
+See [`templates/README.md`](./templates/README.md) for all **15 copy-paste JSON workflows** (each with an inline 30-second Sticky Note setup guide):
 1. `01-google-maps-leads-to-sheets.json` — Local business leads + crawled emails → Google Sheets
 2. `02-ats-jobs-monitor-to-slack.json` — Greenhouse/Lever/Ashby/SmartRecruiters ATS watcher → Slack
 3. `03-shopify-competitor-price-monitor.json` — Shopify store product & price tracker
@@ -40,6 +41,15 @@ See [`templates/README.md`](./templates/README.md) for all **11 copy-paste JSON 
 9. `09-web-unlocker-protected-page-monitor.json` — Multi-region Batch Web Unlocker Markdown page monitor
 10. `10-proxy-dynamic-ip-whitelist-sync.json` — Dynamic server IP → Proxy IPv4 whitelist + exit-IP test
 11. `11-vps-incident-snapshot-and-restart.json` — Alert webhook → Forensic Cloud VPS snapshot → Restart
+12. `12-trigger-ats-jobs-new-roles-to-slack.json` — **Trigger:** Real-time auto-deduplicated new ATS job postings
+13. `13-trigger-shopify-price-drop-alert.json` — **Trigger:** Competitor Shopify new products & price drops
+14. `14-trigger-sec-13f-and-form4-whale-alert.json` — **Trigger:** SEC Form 4 insider & Form 13F whale alerts
+15. `15-trigger-proxy-spend-and-vps-cpu-guard.json` — **Trigger:** Gateway tunnel disconnect & Proxy spend guardrail
+
+---
+
+## Self-Host Unlimited n8n on PrivateByte
+Running heavy polling triggers or scraping pipelines? Self-host n8n with unlimited executions on a **PrivateByte Cloud VPS** (`https://privatebyte.com/n8n`) paired with a **PrivateByte Gateway Dedicated Static IP** so outgoing APIs and enterprise webhooks always originate from a clean, allowlistable IPv4.
 
 ---
 

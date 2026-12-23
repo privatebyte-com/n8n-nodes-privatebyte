@@ -1,6 +1,21 @@
 {
-  "name": "PrivateByte Agent Sandbox — Isolated One-Shot Python Code Runner",
+  "name": "PrivateByte Agent Sandbox \u2014 Isolated One-Shot Python Code Runner",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Create a scoped Cloud API key at **https://my.privatebyte.com/account/api-keys**.\n2. Select your **PrivateByte Cloud API** credential on the PrivateByte node(s).\n3. Update your resource IDs/webhook settings and click **Execute Workflow**.",
+        "height": 210,
+        "width": 360
+      },
+      "id": "note-pb-setup",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
     {
       "parameters": {
         "httpMethod": "POST",
@@ -11,7 +26,10 @@
       "name": "Code Execution Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -31,16 +49,36 @@
       "name": "Run Isolated Python (Auto-Destroy)",
       "type": "n8n-nodes-privatebyte.privateByteSandbox",
       "typeVersion": 1,
-      "position": [520, 300],
+      "position": [
+        520,
+        300
+      ],
       "credentials": {
-        "privateByteCloudApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Cloud API" }
+        "privateByteCloudApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Cloud API"
+        }
       }
     }
   ],
   "connections": {
-    "Code Execution Webhook": { "main": [[{ "node": "Run Isolated Python (Auto-Destroy)", "type": "main", "index": 0 }]] }
+    "Code Execution Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run Isolated Python (Auto-Destroy)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": false }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

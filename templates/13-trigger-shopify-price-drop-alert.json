@@ -1,0 +1,37 @@
+{
+  "name": "PrivateByte Trigger — Shopify Competitor New Product & Price-Drop Watcher",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Get a free Data API key at **https://my.privatebyte.com/data** ($0.10 free starter credit, no card).\n2. Connect your **PrivateByte Data API** credential on the Trigger node.\n3. Enter any Shopify domain (e.g. `allbirds.com`) and activate — fires automatically on new launches (`new_product`) and price changes (`price_drop` / `price_increase`).",
+        "height": 220,
+        "width": 360
+      },
+      "id": "note-setup-13",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 40]
+    },
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyHour" }] },
+        "triggerEvent": "shopifyProducts",
+        "shopifyDomain": "allbirds.com",
+        "limit": 50
+      },
+      "id": "pb-trig-shop",
+      "name": "On Shopify Product Or Price Change",
+      "type": "n8n-nodes-privatebyte.privateByteTrigger",
+      "typeVersion": 1,
+      "position": [220, 320],
+      "credentials": {
+        "privateByteApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Data API" }
+      }
+    }
+  ],
+  "connections": {},
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

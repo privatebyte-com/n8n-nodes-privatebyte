@@ -1,6 +1,12 @@
-# PrivateByte n8n Workflow Templates (11 Ready-to-Import Workflows)
+# PrivateByte n8n Workflow Templates (15 Ready-to-Import Workflows)
 
-Import any `.json` file below directly via **n8n → Workflows → Import from File**, then select your **PrivateByte Data API** (`pbs_...`) or **PrivateByte Cloud API** (`pb_...`) credential.
+Import any `.json` file below directly via **n8n → Workflows → Import from File** (every template includes an inline Sticky Note setup guide), then select your **PrivateByte Data API** (`pbs_...`) or **PrivateByte Cloud API** (`pb_...`) credential.
+
+## 24/7 Polling Trigger Templates (`PrivateByte Trigger` node)
+12. **[`12-trigger-ats-jobs-new-roles-to-slack.json`](./12-trigger-ats-jobs-new-roles-to-slack.json)** — Auto-deduplicated real-time trigger whenever target companies publish matching roles across 10 ATS boards.
+13. **[`13-trigger-shopify-price-drop-alert.json`](./13-trigger-shopify-price-drop-alert.json)** — Automatically detects brand-new Shopify product launches (`new_product`) and price changes (`price_drop` / `price_increase`).
+14. **[`14-trigger-sec-13f-and-form4-whale-alert.json`](./14-trigger-sec-13f-and-form4-whale-alert.json)** — Triggers on new SEC EDGAR Form 4 insider filings or Form 13F-HR institutional holdings updates.
+15. **[`15-trigger-proxy-spend-and-vps-cpu-guard.json`](./15-trigger-proxy-spend-and-vps-cpu-guard.json)** — Monitors Gateway WireGuard tunnel health (every 15m) and Proxy 24h spend thresholds (once per UTC day).
 
 ## Data API & Web Unlocker Templates (`PrivateByte Data API` credential)
 1. **[`01-google-maps-leads-to-sheets.json`](./01-google-maps-leads-to-sheets.json)** — Search Google Maps businesses + crawl websites for emails, phones, socials, and tech stacks (`google_maps/leads`) and append rows to Google Sheets.

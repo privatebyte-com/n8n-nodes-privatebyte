@@ -1,0 +1,25 @@
+{
+  "node": "n8n-nodes-privatebyte.privateByteSandbox",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Development", "AI"],
+  "alias": [
+    "PrivateByte",
+    "Sandbox",
+    "Agent Sandbox",
+    "Code Interpreter",
+    "Python",
+    "Node",
+    "Bash",
+    "Shell",
+    "Linux",
+    "Container",
+    "Exec",
+    "E2B",
+    "Code Execution"
+  ],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://my.privatebyte.com/account/api-keys" }],
+    "primaryDocumentation": [{ "url": "https://privatebyte.com/n8n" }]
+  }
+}

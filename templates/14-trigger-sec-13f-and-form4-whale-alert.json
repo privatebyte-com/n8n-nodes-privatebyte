@@ -1,0 +1,38 @@
+{
+  "name": "PrivateByte Trigger — SEC EDGAR Form 4 Insider & Form 13F Whale Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Get a free Data API key at **https://my.privatebyte.com/data** ($0.10 free starter credit, no card).\n2. Connect your **PrivateByte Data API** credential.\n3. Set Ticker (e.g. `NVDA`) for Form 4 insider trades or manager (`berkshire`, `scion`, `bridgewater`) for Form 13F-HR whale holdings.",
+        "height": 220,
+        "width": 360
+      },
+      "id": "note-setup-14",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 40]
+    },
+    {
+      "parameters": {
+        "pollTimes": { "item": [{ "mode": "everyHour" }] },
+        "triggerEvent": "secFilings",
+        "secAction": "insider_trades",
+        "secTarget": "NVDA",
+        "limit": 25
+      },
+      "id": "pb-trig-sec",
+      "name": "On New SEC Form 4 Filing",
+      "type": "n8n-nodes-privatebyte.privateByteTrigger",
+      "typeVersion": 1,
+      "position": [220, 320],
+      "credentials": {
+        "privateByteApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Data API" }
+      }
+    }
+  ],
+  "connections": {},
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false }
+}

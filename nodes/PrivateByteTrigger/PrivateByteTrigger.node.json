@@ -1,0 +1,29 @@
+{
+  "node": "n8n-nodes-privatebyte.privateByteTrigger",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Data & Storage", "Development", "Sales"],
+  "alias": [
+    "PrivateByte",
+    "Trigger",
+    "Monitor",
+    "Watch",
+    "Alert",
+    "ATS Jobs",
+    "Greenhouse",
+    "Lever",
+    "Ashby",
+    "SEC EDGAR",
+    "13F",
+    "Shopify",
+    "Price Drop",
+    "Gateway",
+    "WireGuard",
+    "Proxy Spend",
+    "VPS"
+  ],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://my.privatebyte.com/data" }],
+    "primaryDocumentation": [{ "url": "https://privatebyte.com/n8n" }]
+  }
+}

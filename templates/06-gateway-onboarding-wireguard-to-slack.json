@@ -1,6 +1,21 @@
 {
-  "name": "PrivateByte Gateway — Automated WireGuard Device Onboarding to Slack",
+  "name": "PrivateByte Gateway \u2014 Automated WireGuard Device Onboarding to Slack",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Create a scoped Cloud API key at **https://my.privatebyte.com/account/api-keys**.\n2. Select your **PrivateByte Cloud API** credential on the PrivateByte node(s).\n3. Update your resource IDs/webhook settings and click **Execute Workflow**.",
+        "height": 210,
+        "width": 360
+      },
+      "id": "note-pb-setup",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
     {
       "parameters": {
         "httpMethod": "POST",
@@ -11,7 +26,10 @@
       "name": "Onboarding Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -25,7 +43,10 @@
       "name": "Register WireGuard Key",
       "type": "n8n-nodes-privatebyte.privateByteGateway",
       "typeVersion": 1,
-      "position": [480, 300],
+      "position": [
+        480,
+        300
+      ],
       "credentials": {
         "privateByteCloudApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
@@ -44,7 +65,10 @@
       "name": "Fetch WireGuard Config",
       "type": "n8n-nodes-privatebyte.privateByteGateway",
       "typeVersion": 1,
-      "position": [740, 300],
+      "position": [
+        740,
+        300
+      ],
       "credentials": {
         "privateByteCloudApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
@@ -64,7 +88,10 @@
       "name": "Tag Gateway",
       "type": "n8n-nodes-privatebyte.privateByteGateway",
       "typeVersion": 1,
-      "position": [1000, 300],
+      "position": [
+        1000,
+        300
+      ],
       "credentials": {
         "privateByteCloudApi": {
           "id": "REPLACE_WITH_CREDENTIAL_ID",
@@ -74,11 +101,45 @@
     }
   ],
   "connections": {
-    "Onboarding Webhook": { "main": [[{ "node": "Register WireGuard Key", "type": "main", "index": 0 }]] },
-    "Register WireGuard Key": { "main": [[{ "node": "Fetch WireGuard Config", "type": "main", "index": 0 }]] },
-    "Fetch WireGuard Config": { "main": [[{ "node": "Tag Gateway", "type": "main", "index": 0 }]] }
+    "Onboarding Webhook": {
+      "main": [
+        [
+          {
+            "node": "Register WireGuard Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register WireGuard Key": {
+      "main": [
+        [
+          {
+            "node": "Fetch WireGuard Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch WireGuard Config": {
+      "main": [
+        [
+          {
+            "node": "Tag Gateway",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": false }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

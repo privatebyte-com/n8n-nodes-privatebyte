@@ -1,0 +1,24 @@
+{
+  "node": "n8n-nodes-privatebyte.privateByteWebUnlocker",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Data & Storage", "Development"],
+  "alias": [
+    "PrivateByte",
+    "Web Unlocker",
+    "Phantom",
+    "Cloudflare",
+    "Bypass",
+    "Scrape",
+    "Markdown",
+    "Crawl",
+    "Firecrawl",
+    "Browserless",
+    "HTML",
+    "RAG"
+  ],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://my.privatebyte.com/data" }],
+    "primaryDocumentation": [{ "url": "https://privatebyte.com/n8n" }]
+  }
+}

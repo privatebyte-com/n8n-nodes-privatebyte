@@ -1,0 +1,23 @@
+{
+  "node": "n8n-nodes-privatebyte.privateByteGateway",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Development", "Utility"],
+  "alias": [
+    "PrivateByte",
+    "Gateway",
+    "VPN",
+    "WireGuard",
+    "Static IP",
+    "Dedicated IP",
+    "Tunnel",
+    "rDNS",
+    "PTR",
+    "Egress",
+    "Allowlist"
+  ],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://my.privatebyte.com/account/api-keys" }],
+    "primaryDocumentation": [{ "url": "https://privatebyte.com/n8n" }]
+  }
+}

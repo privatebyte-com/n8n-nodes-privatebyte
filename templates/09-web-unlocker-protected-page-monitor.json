@@ -1,13 +1,40 @@
 {
-  "name": "PrivateByte Web Unlocker — Multi-Region Protected Page Monitor (Markdown)",
+  "name": "PrivateByte Web Unlocker \u2014 Multi-Region Protected Page Monitor (Markdown)",
   "nodes": [
     {
-      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] } },
+      "parameters": {
+        "content": "## Quick Setup (30s)\n1. Create a free Data API key at **https://my.privatebyte.com/data** (includes **$0.10 free starter credit**, no card required, **$0 on failed calls**).\n2. Select your **PrivateByte Data API** credential on the PrivateByte node.\n3. Click **Execute Workflow** (or activate on a schedule).",
+        "height": 210,
+        "width": 360
+      },
+      "id": "note-pb-setup",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
       "id": "sched-unlock",
       "name": "Every 6 Hours",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [
+        220,
+        300
+      ]
     },
     {
       "parameters": {
@@ -22,16 +49,36 @@
       "name": "Batch Unlock Protected Pages",
       "type": "n8n-nodes-privatebyte.privateByteWebUnlocker",
       "typeVersion": 1,
-      "position": [500, 300],
+      "position": [
+        500,
+        300
+      ],
       "credentials": {
-        "privateByteApi": { "id": "REPLACE_WITH_CREDENTIAL_ID", "name": "PrivateByte Data API" }
+        "privateByteApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "PrivateByte Data API"
+        }
       }
     }
   ],
   "connections": {
-    "Every 6 Hours": { "main": [[{ "node": "Batch Unlock Protected Pages", "type": "main", "index": 0 }]] }
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Batch Unlock Protected Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
-  "meta": { "templateCredsSetupCompleted": false }
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

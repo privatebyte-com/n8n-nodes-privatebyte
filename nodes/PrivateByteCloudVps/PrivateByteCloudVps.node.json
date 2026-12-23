@@ -1,0 +1,23 @@
+{
+  "node": "n8n-nodes-privatebyte.privateByteCloudVps",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Development", "Utility"],
+  "alias": [
+    "PrivateByte",
+    "VPS",
+    "Cloud VPS",
+    "KVM",
+    "Server",
+    "VM",
+    "Snapshot",
+    "Backup",
+    "Firewall",
+    "rDNS",
+    "Reboot"
+  ],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://my.privatebyte.com/account/api-keys" }],
+    "primaryDocumentation": [{ "url": "https://privatebyte.com/n8n" }]
+  }
+}
