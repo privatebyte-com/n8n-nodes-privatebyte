@@ -1,11 +1,15 @@
-import type {
-	IDataObject,
-	IHttpRequestMethods,
-	IHttpRequestOptions,
-	INodeExecutionData,
-	INodeType,
-	INodeTypeDescription,
-	IPollFunctions,
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	NodeOperationError,
+	type IDataObject,
+	type IHttpRequestMethods,
+	type IHttpRequestOptions,
+	type INodeExecutionData,
+	type INodeType,
+	type INodeTypeDescription,
+	type IPollFunctions,
+	type JsonObject,
 } from 'n8n-workflow';
 import { PB_BASE_URL, parsePositiveIntId } from '../shared';
 import { extractRecords } from '../PrivateByteScraper/PrivateByteScraper.node';
@@ -67,7 +71,7 @@ export class PrivateByteTrigger implements INodeType {
 			'Poll PrivateByte automatically on a schedule and trigger workflows on new ATS job postings, new SEC EDGAR Form 4/13F filings, Shopify product & price changes, Gateway tunnel disconnects, Proxy spend spikes, or Cloud VPS resource alerts',
 		defaults: { name: 'PrivateByte Trigger' },
 		inputs: [],
-		outputs: ['main'],
+		outputs: [NodeConnectionTypes.Main],
 		credentials: [
 			{
 				name: 'privateByteApi',
@@ -97,6 +101,16 @@ export class PrivateByteTrigger implements INodeType {
 				default: 'atsJobs',
 				options: [
 					{
+						name: 'Cloud VPS High CPU / RAM Alert',
+						value: 'vpsUsage',
+						description: 'Monitors a PrivateByte Cloud VPS and triggers when CPU or memory exceeds your threshold',
+					},
+					{
+						name: 'Gateway Tunnel Health Alert',
+						value: 'gatewayHealth',
+						description: 'Monitors a PrivateByte Gateway WireGuard tunnel and triggers on disconnect or degraded state',
+					},
+					{
 						name: 'New ATS Job Posting',
 						value: 'atsJobs',
 						description: 'Triggers when new matching roles appear on Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Breezy, HN Hiring, RemoteOK, or Remotive',
@@ -112,19 +126,9 @@ export class PrivateByteTrigger implements INodeType {
 						description: 'Triggers when a Shopify store launches a new product or changes an existing product price',
 					},
 					{
-						name: 'Gateway Tunnel Health Alert',
-						value: 'gatewayHealth',
-						description: 'Monitors a PrivateByte Gateway WireGuard tunnel and triggers on disconnect or degraded state',
-					},
-					{
 						name: 'Proxy Daily Spend Threshold',
 						value: 'proxySpend',
 						description: 'Triggers when 24-hour proxy spend exceeds a USD threshold (once per UTC day)',
-					},
-					{
-						name: 'Cloud VPS High CPU / RAM Alert',
-						value: 'vpsUsage',
-						description: 'Monitors a PrivateByte Cloud VPS and triggers when CPU or memory exceeds your threshold',
 					},
 				],
 			},
@@ -136,16 +140,16 @@ export class PrivateByteTrigger implements INodeType {
 				default: 'greenhouse',
 				displayOptions: { show: { triggerEvent: ['atsJobs'] } },
 				options: [
-					{ name: 'Greenhouse', value: 'greenhouse' },
-					{ name: 'Lever', value: 'lever' },
 					{ name: 'Ashby', value: 'ashby' },
-					{ name: 'SmartRecruiters', value: 'smartrecruiters' },
-					{ name: 'Workable', value: 'workable' },
-					{ name: 'Recruitee', value: 'recruitee' },
 					{ name: 'Breezy HR', value: 'breezy' },
+					{ name: 'Greenhouse', value: 'greenhouse' },
 					{ name: 'HN Who Is Hiring', value: 'hn_hiring' },
+					{ name: 'Lever', value: 'lever' },
+					{ name: 'Recruitee', value: 'recruitee' },
 					{ name: 'RemoteOK', value: 'remoteok' },
 					{ name: 'Remotive', value: 'remotive' },
+					{ name: 'SmartRecruiters', value: 'smartrecruiters' },
+					{ name: 'Workable', value: 'workable' },
 				],
 			},
 			{
@@ -191,7 +195,7 @@ export class PrivateByteTrigger implements INodeType {
 				default: 'NVDA',
 				required: true,
 				displayOptions: { show: { triggerEvent: ['secFilings'] } },
-				description: 'Stock ticker (e.g. NVDA, AAPL), CIK, or 13F manager name (e.g. berkshire)',
+				description: 'Stock ticker (e.g. NVDA, AAPL), CIK, or 13F manager name (e.g. berkshire).',
 			},
 			// Shopify options
 			{
@@ -204,11 +208,12 @@ export class PrivateByteTrigger implements INodeType {
 			},
 			// Shared Data limit
 			{
-				displayName: 'Max Items Per Poll',
+				displayName: 'Limit',
 				name: 'limit',
 				type: 'number',
 				typeOptions: { minValue: 1, maxValue: 100 },
-				default: 25,
+				default: 50,
+				description: 'Max number of results to return',
 				displayOptions: { show: { triggerEvent: ['atsJobs', 'secFilings', 'shopifyProducts'] } },
 			},
 			// Gateway Health options
@@ -226,7 +231,7 @@ export class PrivateByteTrigger implements INodeType {
 				type: 'boolean',
 				default: true,
 				displayOptions: { show: { triggerEvent: ['gatewayHealth'] } },
-				description: 'When enabled, emits only if the tunnel test fails or handshake is unhealthy (always emits on manual test)',
+				description: 'Whether to emit only if the tunnel test fails or handshake is unhealthy (always emits on manual test)',
 			},
 			// Proxy Spend options
 			{
@@ -273,6 +278,7 @@ export class PrivateByteTrigger implements INodeType {
 	};
 
 	async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
+		try {
 		const triggerEvent = this.getNodeParameter('triggerEvent') as string;
 		const staticData = this.getWorkflowStaticData('node');
 		const isManual = this.getMode() === 'manual';
@@ -476,5 +482,11 @@ export class PrivateByteTrigger implements INodeType {
 		}
 
 		return null;
+		} catch (error) {
+			if (error instanceof NodeOperationError) {
+				throw new NodeOperationError(this.getNode(), error.message);
+			}
+			throw new NodeApiError(this.getNode(), error as JsonObject);
+		}
 	}
 }

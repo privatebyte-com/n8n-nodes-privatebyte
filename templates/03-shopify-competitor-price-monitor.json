@@ -40,9 +40,10 @@
     {
       "parameters": {
         "platform": "shopify",
-        "operation": "products",
+        "operation": "run",
         "payloadJson": "{\n  \"target\": \"allbirds.com\",\n  \"limit\": 50\n}",
-        "splitRecords": true
+        "splitRecords": true,
+        "endpointAction": "products"
       },
       "id": "pb-shopify",
       "name": "Fetch Shopify Products",

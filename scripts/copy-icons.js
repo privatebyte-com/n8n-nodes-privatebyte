@@ -1,10 +1,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const srcNodes = path.join(__dirname, '..', 'nodes');
-const srcSvg = path.join(srcNodes, 'privatebyte.svg');
-const distNodes = path.join(__dirname, '..', 'dist', 'nodes');
+const root = path.join(__dirname, '..');
+const srcSvg = path.join(root, 'nodes', 'privatebyte.svg');
+const distCreds = path.join(root, 'dist', 'credentials');
+const distNodes = path.join(root, 'dist', 'nodes');
+const srcNodes = path.join(root, 'nodes');
 
+fs.copyFileSync(srcSvg, path.join(distCreds, 'privatebyte.svg'));
 fs.copyFileSync(srcSvg, path.join(distNodes, 'privatebyte.svg'));
 let codexCount = 0;
 
@@ -22,4 +25,4 @@ for (const entry of fs.readdirSync(distNodes, { withFileTypes: true })) {
 		}
 	}
 }
-console.log(`Copied privatebyte.svg and ${codexCount} codex .node.json files into dist/nodes/*.`);
+console.log(`Copied privatebyte.svg (credentials + nodes) and ${codexCount} codex .node.json files.`);

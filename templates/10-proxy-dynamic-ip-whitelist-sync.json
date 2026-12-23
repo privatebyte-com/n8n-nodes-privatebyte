@@ -33,6 +33,7 @@
     },
     {
       "parameters": {
+        "resource": "whitelist",
         "operation": "addWhitelist",
         "ip": "={{$json.body.ip}}"
       },
@@ -53,6 +54,7 @@
     },
     {
       "parameters": {
+        "resource": "account",
         "operation": "testProxy",
         "tier": "standard",
         "country": "us",

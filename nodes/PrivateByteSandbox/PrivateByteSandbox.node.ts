@@ -1,18 +1,29 @@
-import type { IDataObject, IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription } from 'n8n-workflow';
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	NodeOperationError,
+	type IDataObject,
+	type IExecuteFunctions,
+	type INode,
+	type INodeExecutionData,
+	type INodeType,
+	type INodeTypeDescription,
+	type JsonObject,
+} from 'n8n-workflow';
 import { emitListOrObject, parseJsonObject, pbRequest } from '../shared';
 
 const SANDBOX_ID_RE = /^sbx_[a-f0-9]{16}$/;
 const SNAPSHOT_ID_RE = /^snap_[a-f0-9]{16}$/;
 
-function assertSandboxId(raw: unknown): string {
+function assertSandboxId(node: INode, raw: unknown): string {
 	const id = String(raw ?? '').trim();
-	if (!SANDBOX_ID_RE.test(id)) throw new Error('Sandbox ID must match sbx_<16 hex chars>.');
+	if (!SANDBOX_ID_RE.test(id)) throw new NodeOperationError(node, 'Sandbox ID must match sbx_<16 hex chars>.');
 	return id;
 }
 
-function assertSnapshotId(raw: unknown): string {
+function assertSnapshotId(node: INode, raw: unknown): string {
 	const id = String(raw ?? '').trim();
-	if (!SNAPSHOT_ID_RE.test(id)) throw new Error('Snapshot ID must match snap_<16 hex chars>.');
+	if (!SNAPSHOT_ID_RE.test(id)) throw new NodeOperationError(node, 'Snapshot ID must match snap_<16 hex chars>.');
 	return id;
 }
 
@@ -27,8 +38,8 @@ export class PrivateByteSandbox implements INodeType {
 		description:
 			'Spin up isolated ephemeral Linux sandboxes for n8n workflows and AI Agents — run one-shot Python/Node/Go/Shell commands with automatic cleanup, read/write workspace files, snapshot, sleep/wake, and destroy',
 		defaults: { name: 'PrivateByte Agent Sandbox' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
 		credentials: [{ name: 'privateByteCloudApi', required: true }],
 		properties: [
@@ -52,20 +63,20 @@ export class PrivateByteSandbox implements INodeType {
 				displayOptions: { show: { resource: ['sandbox'] } },
 				default: 'runOneShot',
 				options: [
+					{ name: 'Create Sandbox', value: 'create', action: 'Create a persistent sandbox' },
+					{ name: 'Destroy Sandbox', value: 'destroy', action: 'Destroy a sandbox and stop billing' },
+					{ name: 'Exec Command', value: 'exec', action: 'Execute a shell command inside an existing sandbox' },
+					{ name: 'Extend Timeout', value: 'extend', action: 'Extend sandbox ttl in seconds' },
+					{ name: 'Get Sandbox', value: 'get', action: 'Get sandbox status and billing metrics' },
+					{ name: 'List Sandboxes', value: 'list', action: 'List active sandboxes' },
 					{
 						name: 'Run Ephemeral Command (One-Shot)',
 						value: 'runOneShot',
 						description: 'Create sandbox → optionally write input file → run command → optionally read output file → auto-destroy',
 						action: 'Run an ephemeral command in a fresh sandbox',
 					},
-					{ name: 'List Sandboxes', value: 'list', action: 'List active sandboxes' },
-					{ name: 'Create Sandbox', value: 'create', action: 'Create a persistent sandbox' },
-					{ name: 'Get Sandbox', value: 'get', action: 'Get sandbox status and billing metrics' },
-					{ name: 'Exec Command', value: 'exec', action: 'Execute a shell command inside an existing sandbox' },
-					{ name: 'Extend Timeout', value: 'extend', action: 'Extend sandbox TTL in seconds' },
-					{ name: 'Sleep Sandbox', value: 'sleep', action: 'Pause/sleep a running sandbox' },
+					{ name: 'Sleep Sandbox', value: 'sleep', action: 'Pause a running sandbox' },
 					{ name: 'Wake Sandbox', value: 'wake', action: 'Wake a sleeping sandbox' },
-					{ name: 'Destroy Sandbox', value: 'destroy', action: 'Destroy a sandbox and stop per-second billing' },
 				],
 			},
 			{
@@ -77,7 +88,7 @@ export class PrivateByteSandbox implements INodeType {
 				default: 'read',
 				options: [
 					{ name: 'Read File / List Directory', value: 'read', action: 'Read a file or list a directory inside a sandbox' },
-					{ name: 'Write File', value: 'write', action: 'Write UTF-8 or base64 content to a file inside a sandbox' },
+					{ name: 'Write File', value: 'write', action: 'Write content to a file inside a sandbox' },
 					{ name: 'Delete File', value: 'delete', action: 'Delete a file inside a sandbox' },
 				],
 			},
@@ -109,7 +120,7 @@ export class PrivateByteSandbox implements INodeType {
 						operation: ['runOneShot', 'list', 'create', 'delete'],
 					},
 				},
-				description: 'Sandbox ID (format: sbx_<16 hex chars>)',
+				description: 'Sandbox ID (format: sbx_&lt;16 hex chars&gt;)',
 			},
 			{
 				displayName: 'Sandbox ID',
@@ -118,7 +129,7 @@ export class PrivateByteSandbox implements INodeType {
 				default: '',
 				required: true,
 				displayOptions: { show: { resource: ['snapshot'], operation: ['create'] } },
-				description: 'Sandbox ID to snapshot (format: sbx_<16 hex chars>)',
+				description: 'Sandbox ID to snapshot (format: sbx_&lt;16 hex chars&gt;)',
 			},
 			{
 				displayName: 'Sandbox ID',
@@ -127,7 +138,7 @@ export class PrivateByteSandbox implements INodeType {
 				default: '',
 				required: true,
 				displayOptions: { show: { resource: ['file'], operation: ['delete'] } },
-				description: 'Sandbox ID (format: sbx_<16 hex chars>)',
+				description: 'Sandbox ID (format: sbx_&lt;16 hex chars&gt;)',
 			},
 			// Create / One-Shot config
 			{
@@ -248,7 +259,7 @@ export class PrivateByteSandbox implements INodeType {
 				type: 'string',
 				default: '',
 				displayOptions: { show: { resource: ['sandbox'], operation: ['runOneShot'] } },
-				description: 'Optional file path to read back as UTF-8 after the command finishes (e.g. /workspace/out.json)',
+				description: 'Optional file path to read back as UTF-8 after the command finishes (e.g. /workspace/result.txt)',
 			},
 			{
 				displayName: 'Keep Sandbox Alive After Run',
@@ -256,7 +267,7 @@ export class PrivateByteSandbox implements INodeType {
 				type: 'boolean',
 				default: false,
 				displayOptions: { show: { resource: ['sandbox'], operation: ['runOneShot'] } },
-				description: 'By default, One-Shot destroys the sandbox immediately after execution to stop per-second billing',
+				description: 'Whether to keep the sandbox alive after execution instead of auto-destroying it',
 			},
 			// Extend seconds
 			{
@@ -318,7 +329,7 @@ export class PrivateByteSandbox implements INodeType {
 				default: '',
 				required: true,
 				displayOptions: { show: { resource: ['snapshot'], operation: ['delete'] } },
-				description: 'Snapshot ID (format: snap_<16 hex chars>)',
+				description: 'Snapshot ID (format: snap_&lt;16 hex chars&gt;)',
 			},
 			{
 				displayName: 'Split List Into Items',
@@ -367,7 +378,7 @@ export class PrivateByteSandbox implements INodeType {
 									.filter(Boolean);
 							}
 						}
-						if (fromSnap) createBody.snapshot_id = assertSnapshotId(fromSnap);
+						if (fromSnap) createBody.snapshot_id = assertSnapshotId(this.getNode(), fromSnap);
 						if (Object.keys(envObj).length > 0) createBody.env = envObj;
 
 						const created = (await pbRequest(this, 'privateByteCloudApi', {
@@ -383,7 +394,7 @@ export class PrivateByteSandbox implements INodeType {
 						}
 
 						const createdId = String(created.id ?? created.sandbox_id ?? '').trim();
-						if (!createdId) throw new Error('Sandbox create response did not include an id.');
+						if (!createdId) throw new NodeOperationError(this.getNode(), 'Sandbox create response did not include an id.', { itemIndex: i });
 						const keepAlive = this.getNodeParameter('keepAlive', i, false) as boolean;
 						const command = (this.getNodeParameter('command', i) as string).trim();
 						const cwd = (this.getNodeParameter('cwd', i, '') as string).trim();
@@ -445,14 +456,17 @@ export class PrivateByteSandbox implements INodeType {
 									path: `/api/v1/sandboxes/${encodeURIComponent(createdId)}`,
 								}).catch(() => undefined);
 							}
-							throw runErr;
+							if (runErr instanceof NodeOperationError) {
+								throw new NodeOperationError(this.getNode(), runErr.message, { itemIndex: i });
+							}
+							throw new NodeApiError(this.getNode(), runErr as JsonObject, { itemIndex: i });
 						}
 					} else if (operation === 'get') {
-						const id = assertSandboxId(this.getNodeParameter('sandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('sandboxId', i));
 						const res = await pbRequest(this, 'privateByteCloudApi', { method: 'GET', path: `/api/v1/sandboxes/${id}` });
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'exec') {
-						const id = assertSandboxId(this.getNodeParameter('sandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('sandboxId', i));
 						const command = (this.getNodeParameter('command', i) as string).trim();
 						const cwd = (this.getNodeParameter('cwd', i, '') as string).trim();
 						const execTimeout = Number(this.getNodeParameter('execTimeoutSeconds', i, 60));
@@ -467,7 +481,7 @@ export class PrivateByteSandbox implements INodeType {
 						});
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'extend') {
-						const id = assertSandboxId(this.getNodeParameter('sandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('sandboxId', i));
 						const addSeconds = Number(this.getNodeParameter('addSeconds', i, 300));
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'POST',
@@ -476,23 +490,23 @@ export class PrivateByteSandbox implements INodeType {
 						});
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'sleep') {
-						const id = assertSandboxId(this.getNodeParameter('sandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('sandboxId', i));
 						const res = await pbRequest(this, 'privateByteCloudApi', { method: 'POST', path: `/api/v1/sandboxes/${id}/sleep` });
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'wake') {
-						const id = assertSandboxId(this.getNodeParameter('sandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('sandboxId', i));
 						const res = await pbRequest(this, 'privateByteCloudApi', { method: 'POST', path: `/api/v1/sandboxes/${id}/wake` });
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'destroy') {
-						const id = assertSandboxId(this.getNodeParameter('sandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('sandboxId', i));
 						const res = await pbRequest(this, 'privateByteCloudApi', { method: 'DELETE', path: `/api/v1/sandboxes/${id}` });
 						out.push({ json: (res as IDataObject) || { ok: true, sandbox_id: id }, pairedItem: { item: i } });
 					}
 				} else if (resource === 'file') {
 					const path = (this.getNodeParameter('filePath', i) as string).trim();
-					if (!path) throw new Error('File / Directory Path is required.');
+					if (!path) throw new NodeOperationError(this.getNode(), 'File / Directory Path is required.', { itemIndex: i });
 					if (operation === 'read') {
-						const id = assertSandboxId(this.getNodeParameter('sandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('sandboxId', i));
 						const listDir = this.getNodeParameter('listDir', i, false) as boolean;
 						const qs: IDataObject = { path, format: 'json' };
 						if (listDir) qs.list = '1';
@@ -503,7 +517,7 @@ export class PrivateByteSandbox implements INodeType {
 						});
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'write') {
-						const id = assertSandboxId(this.getNodeParameter('sandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('sandboxId', i));
 						const content = this.getNodeParameter('fileContent', i) as string;
 						const encoding = this.getNodeParameter('fileEncoding', i, 'utf8') as string;
 						const res = await pbRequest(this, 'privateByteCloudApi', {
@@ -514,7 +528,7 @@ export class PrivateByteSandbox implements INodeType {
 						});
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'delete') {
-						const id = assertSandboxId(this.getNodeParameter('fileDeleteSandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('fileDeleteSandboxId', i));
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'DELETE',
 							path: `/api/v1/sandboxes/${id}/files`,
@@ -528,7 +542,7 @@ export class PrivateByteSandbox implements INodeType {
 						const res = await pbRequest(this, 'privateByteCloudApi', { method: 'GET', path: '/api/v1/sandboxes/snapshots' });
 						out.push(...emitListOrObject(res, ['snapshots', 'data'], i, splitItems));
 					} else if (operation === 'create') {
-						const id = assertSandboxId(this.getNodeParameter('snapshotSandboxId', i));
+						const id = assertSandboxId(this.getNode(), this.getNodeParameter('snapshotSandboxId', i));
 						const name = (this.getNodeParameter('snapshotName', i, '') as string).trim();
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'POST',
@@ -537,7 +551,7 @@ export class PrivateByteSandbox implements INodeType {
 						});
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'delete') {
-						const snapId = assertSnapshotId(this.getNodeParameter('snapshotId', i));
+						const snapId = assertSnapshotId(this.getNode(), this.getNodeParameter('snapshotId', i));
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'DELETE',
 							path: `/api/v1/sandboxes/snapshots/${snapId}`,
@@ -553,7 +567,10 @@ export class PrivateByteSandbox implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 

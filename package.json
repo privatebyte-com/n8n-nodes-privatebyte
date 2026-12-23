@@ -24,6 +24,10 @@
     "ai-agent-tools"
   ],
   "license": "MIT",
+  "author": {
+    "name": "PrivateByte",
+    "email": "support@privatebyte.com"
+  },
   "homepage": "https://privatebyte.com/n8n",
   "repository": {
     "type": "git",
@@ -38,6 +42,9 @@
     "dist",
     "templates"
   ],
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
   "n8n": {
     "n8nNodesApiVersion": 1,
     "credentials": [

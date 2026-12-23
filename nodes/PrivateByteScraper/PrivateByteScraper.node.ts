@@ -1,4 +1,14 @@
-import type { IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription, IDataObject } from 'n8n-workflow';
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	NodeOperationError,
+	type IExecuteFunctions,
+	type INodeExecutionData,
+	type INodeType,
+	type INodeTypeDescription,
+	type IDataObject,
+	type JsonObject,
+} from 'n8n-workflow';
 import { makeIdempotencyKey, pbRequest } from '../shared';
 
 const RECORD_LIST_KEYS = [
@@ -60,30 +70,33 @@ export class PrivateByteScraper implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle:
-			'={{$parameter["requestMode"] === "batch" ? "batch: " + $parameter["platform"] + "/" + $parameter["operation"] : $parameter["platform"] + "/" + $parameter["operation"]}}',
+			'={{$parameter["operation"] === "batch" ? "batch: " + $parameter["platform"] + "/" + $parameter["endpointAction"] : $parameter["platform"] + "/" + $parameter["endpointAction"]}}',
 		description:
 			'Extract structured JSON (single or 50x parallel batch) from 57 platforms / 206 live Data API endpoints — Web Reader Pro, Domain Intel, 10 ATS Job Boards, Google Maps Leads, Google Play, OpenAlex, Wikipedia, SEC EDGAR 13F/Form 4, TikTok, YouTube, Amazon, Shopify, Polymarket & more ($0 on failed calls)',
 		defaults: { name: 'PrivateByte Data API' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
 		credentials: [{ name: 'privateByteApi', required: true }],
 		properties: [
 			{
-				displayName: 'Request Mode',
-				name: 'requestMode',
+				displayName: 'Operation',
+				name: 'operation',
 				type: 'options',
-				default: 'single',
+				noDataExpression: true,
+				default: 'run',
 				options: [
 					{
-						name: 'Single Request',
-						value: 'single',
-						description: 'Run one platform/operation call via POST /api/v1/data/run/{platform}/{action}',
+						name: 'Run Endpoint',
+						value: 'run',
+						description: 'Run one platform/action call via POST /api/v1/data/run/{platform}/{action}',
+						action: 'Run a data api endpoint',
 					},
 					{
-						name: 'Batch Enrichment (Up to 50 Items)',
+						name: 'Batch Run (Up to 50 Items)',
 						value: 'batch',
 						description: 'Run 1–50 items in parallel via POST /api/v1/data/batch with atomic $0-on-failure refunds',
+						action: 'Run a batch data api enrichment',
 					},
 				],
 			},
@@ -110,10 +123,10 @@ export class PrivateByteScraper implements INodeType {
 					{ name: 'Facebook & Ad Library', value: 'facebook' },
 					{ name: 'GitHub', value: 'github' },
 					{ name: 'GLEIF (LEI Registry)', value: 'gleif' },
-					{ name: 'Google Search & Ad Transparency', value: 'google' },
 					{ name: 'Google Maps & Enriched Leads', value: 'google_maps' },
 					{ name: 'Google News', value: 'google_news' },
 					{ name: 'Google Play Store', value: 'google_play' },
+					{ name: 'Google Search & Ad Transparency', value: 'google' },
 					{ name: 'Hacker News', value: 'hackernews' },
 					{ name: 'Hugging Face', value: 'huggingface' },
 					{ name: 'Instagram', value: 'instagram' },
@@ -122,7 +135,7 @@ export class PrivateByteScraper implements INodeType {
 					{ name: 'LinkedIn & Ad Library', value: 'linkedin' },
 					{ name: 'LinkedIn Jobs', value: 'linkedin_jobs' },
 					{ name: 'Linktree', value: 'linktree' },
-					{ name: 'npm', value: 'npm' },
+					{ name: 'NPM', value: 'npm' },
 					{ name: 'OpenAlex (250M+ Academic Works, Authors, Institutions)', value: 'openalex' },
 					{ name: 'OpenFDA', value: 'open_fda' },
 					{ name: 'Podcasts (Apple)', value: 'podcasts' },
@@ -141,26 +154,26 @@ export class PrivateByteScraper implements INodeType {
 					{ name: 'TikTok', value: 'tiktok' },
 					{ name: 'Truth Social', value: 'truth-social' },
 					{ name: 'Twitch', value: 'twitch' },
-					{ name: 'X / Twitter', value: 'twitter' },
 					{ name: 'UK Companies House', value: 'uk_companies_house' },
 					{ name: 'USASpending.gov', value: 'usaspending' },
 					{ name: 'Web Reader Pro (Markdown, Map, Crawl, Contacts, Product)', value: 'web_reader' },
 					{ name: 'Web SERP & Autocomplete', value: 'web_serp' },
 					{ name: 'Wikipedia (Search, Summary, RAG Article)', value: 'wikipedia' },
 					{ name: 'WordPress Plugins', value: 'wordpress_plugins' },
-					{ name: 'Yahoo Finance', value: 'yahoo_finance' },
+					{ name: 'X (Twitter)', value: 'twitter' },
 					{ name: 'Y Combinator', value: 'yc' },
+					{ name: 'Yahoo Finance', value: 'yahoo_finance' },
 					{ name: 'YouTube', value: 'youtube' },
 				],
 			},
 			{
-				displayName: 'Operation',
-				name: 'operation',
+				displayName: 'Endpoint Action',
+				name: 'endpointAction',
 				type: 'string',
 				default: 'products',
 				required: true,
 				description:
-					'Endpoint action (e.g. products, leads, greenhouse, smartrecruiters, hn_hiring, markdown, contacts, product, tech, subdomains, works, summary, 13f, insider_trades). Browse all 206 actions at https://my.privatebyte.com/api/v1/data',
+					'Endpoint action (e.g. products, leads, greenhouse, smartrecruiters, hn_hiring, markdown, contacts, product, tech, subdomains, works, summary, 13f, insider_trades). Browse all 206 actions at https://my.privatebyte.com/api/v1/data.',
 			},
 			{
 				displayName: 'Payload (JSON)',
@@ -168,8 +181,8 @@ export class PrivateByteScraper implements INodeType {
 				type: 'json',
 				default: '{"target": "allbirds.com", "limit": 20}',
 				required: true,
-				displayOptions: { show: { requestMode: ['single'] } },
-				description: 'Request JSON body for the selected platform/operation (see https://privatebyte.com/data)',
+				displayOptions: { show: { operation: ['run'] } },
+				description: 'Request JSON body for the selected platform/action (see https://privatebyte.com/data)',
 			},
 			{
 				displayName: 'Batch Items (JSON Array)',
@@ -177,8 +190,8 @@ export class PrivateByteScraper implements INodeType {
 				type: 'json',
 				default: '[{"target": "stripe.com"}, {"target": "linear.app"}, {"target": "vercel.com"}]',
 				required: true,
-				displayOptions: { show: { requestMode: ['batch'] } },
-				description: 'Array of 1 to 50 input objects to run in parallel against the selected platform/operation',
+				displayOptions: { show: { operation: ['batch'] } },
+				description: 'Array of 1 to 50 input objects to run in parallel against the selected platform/action',
 			},
 			{
 				displayName: 'Concurrency',
@@ -186,7 +199,7 @@ export class PrivateByteScraper implements INodeType {
 				type: 'number',
 				typeOptions: { minValue: 1, maxValue: 6 },
 				default: 4,
-				displayOptions: { show: { requestMode: ['batch'] } },
+				displayOptions: { show: { operation: ['batch'] } },
 				description: 'Parallel workers (1 to 6)',
 			},
 			{
@@ -194,7 +207,7 @@ export class PrivateByteScraper implements INodeType {
 				name: 'stopOnInsufficientBalance',
 				type: 'boolean',
 				default: true,
-				displayOptions: { show: { requestMode: ['batch'] } },
+				displayOptions: { show: { operation: ['batch'] } },
 				description: 'Whether to stop remaining queued items immediately if a 402 insufficient balance error occurs',
 			},
 			{
@@ -220,17 +233,22 @@ export class PrivateByteScraper implements INodeType {
 		const out: INodeExecutionData[] = [];
 		for (let i = 0; i < items.length; i++) {
 			try {
-				const requestMode = (this.getNodeParameter('requestMode', i, 'single') as string) || 'single';
+				const rawOperation = (this.getNodeParameter('operation', i, 'run') as string).trim();
+				const legacyMode = (this.getNodeParameter('requestMode', i, '') as string).trim();
+				const isBatch = rawOperation === 'batch' || legacyMode === 'batch';
 				const platform = normalizePlatformSlug(this.getNodeParameter('platform', i) as string);
-				const operation = (this.getNodeParameter('operation', i) as string).trim();
+				const endpointAction =
+					rawOperation !== 'run' && rawOperation !== 'batch'
+						? rawOperation
+						: (this.getNodeParameter('endpointAction', i, 'products') as string).trim();
 				const splitRecords = this.getNodeParameter('splitRecords', i) as boolean;
 				const customIdem = (this.getNodeParameter('idempotencyKey', i, '') as string).trim();
 
-				if (requestMode === 'batch') {
+				if (isBatch) {
 					const rawBatch = this.getNodeParameter('batchItemsJson', i);
 					const batchItems = typeof rawBatch === 'string' ? JSON.parse(rawBatch) : rawBatch;
 					if (!Array.isArray(batchItems) || batchItems.length === 0 || batchItems.length > 50) {
-						throw new Error('Batch Items must be a JSON array containing 1 to 50 items.');
+						throw new NodeOperationError(this.getNode(), 'Batch Items must be a JSON array containing 1 to 50 items.', { itemIndex: i });
 					}
 					const concurrency = this.getNodeParameter('concurrency', i, 4) as number;
 					const stopOnInsufficientBalance = this.getNodeParameter(
@@ -242,7 +260,7 @@ export class PrivateByteScraper implements INodeType {
 						method: 'POST',
 						path: '/api/v1/data/batch',
 						body: {
-							endpoint: `${platform}/${operation}`,
+							endpoint: `${platform}/${endpointAction}`,
 							concurrency,
 							stopOnInsufficientBalance,
 							items: batchItems,
@@ -270,7 +288,7 @@ export class PrivateByteScraper implements INodeType {
 				const body = (typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload) as IDataObject;
 				const res = (await pbRequest(this, 'privateByteApi', {
 					method: 'POST',
-					path: `/api/v1/data/run/${encodeURIComponent(platform)}/${encodeURIComponent(operation)}`,
+					path: `/api/v1/data/run/${encodeURIComponent(platform)}/${encodeURIComponent(endpointAction)}`,
 					body,
 					idempotent: true,
 					idempotencyKey: customIdem || undefined,
@@ -298,7 +316,10 @@ export class PrivateByteScraper implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 		return [out];

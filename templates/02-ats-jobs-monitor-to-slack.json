@@ -53,9 +53,10 @@
     {
       "parameters": {
         "platform": "ats_jobs",
-        "operation": "={{ $json.board }}",
+        "operation": "run",
         "payloadJson": "={{ JSON.stringify({ target: $json.slug, query: $json.query, limit: 15 }) }}",
-        "splitRecords": true
+        "splitRecords": true,
+        "endpointAction": "={{ $json.board }}"
       },
       "id": "pb-ats-jobs",
       "name": "Fetch ATS Jobs",

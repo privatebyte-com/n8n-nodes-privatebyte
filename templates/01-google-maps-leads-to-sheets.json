@@ -30,9 +30,10 @@
     {
       "parameters": {
         "platform": "google_maps",
-        "operation": "leads",
+        "operation": "run",
         "payloadJson": "{\n  \"target\": \"dental clinics in Austin TX\",\n  \"limit\": 15,\n  \"hl\": \"en\",\n  \"gl\": \"us\"\n}",
-        "splitRecords": true
+        "splitRecords": true,
+        "endpointAction": "leads"
       },
       "id": "pb-gmaps-leads",
       "name": "Google Maps Enriched Leads",

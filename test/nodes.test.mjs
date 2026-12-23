@@ -10,6 +10,7 @@ const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.ur
 function makeMockCtx(params, handler, { items = [{}], continueOnFail = false } = {}) {
 	const calls = [];
 	const ctx = {
+		getNode: () => ({ id: '1', name: 'TestNode', type: 'n8n-nodes-privatebyte.test', typeVersion: 1, position: [0, 0], parameters: {} }),
 		getInputData: () => items.map((j) => ({ json: j })),
 		getNodeParameter: (name, _idx, fallback) => {
 			if (Object.prototype.hasOwnProperty.call(params, name)) return params[name];
@@ -63,12 +64,12 @@ test('PrivateByteScraper executes single Wave 14 request and 50x batch request',
 	const { PrivateByteScraper } = require('../dist/nodes/PrivateByteScraper/PrivateByteScraper.node.js');
 	const node = new PrivateByteScraper();
 
-	// Single
+	// Single (v0.4 schema)
 	const m1 = makeMockCtx(
 		{
-			requestMode: 'single',
+			operation: 'run',
 			platform: 'sec_edgar',
-			operation: '13f',
+			endpointAction: '13f',
 			payloadJson: '{"target":"berkshire","limit":2}',
 			splitRecords: true,
 			idempotencyKey: 'test_key_123456',
@@ -82,12 +83,27 @@ test('PrivateByteScraper executes single Wave 14 request and 50x batch request',
 	assert.equal(m1.calls[0].opts.url, 'https://my.privatebyte.com/api/v1/data/run/sec_edgar/13f');
 	assert.equal(m1.calls[0].opts.headers['Idempotency-Key'], 'test_key_123456');
 
+	// Legacy v0.2 backwards-compat (operation holds endpoint action directly)
+	const mLegacy = makeMockCtx(
+		{
+			platform: 'shopify',
+			operation: 'products',
+			payloadJson: '{"target":"allbirds.com"}',
+			splitRecords: true,
+			idempotencyKey: '',
+		},
+		() => ({ data: { records: [{ title: 'Runner' }] } }),
+	);
+	const [outLegacy] = await node.execute.call(mLegacy.ctx);
+	assert.equal(outLegacy.length, 1);
+	assert.equal(mLegacy.calls[0].opts.url, 'https://my.privatebyte.com/api/v1/data/run/shopify/products');
+
 	// Batch
 	const m2 = makeMockCtx(
 		{
-			requestMode: 'batch',
+			operation: 'batch',
 			platform: 'web_reader',
-			operation: 'contacts',
+			endpointAction: 'contacts',
 			batchItemsJson: '[{"target":"stripe.com"},{"target":"vercel.com"}]',
 			concurrency: 5,
 			stopOnInsufficientBalance: true,
@@ -243,7 +259,7 @@ test('PrivateByteProxies and PrivateByteCloudVps build strict contract requests'
 	const { PrivateByteCloudVps } = require('../dist/nodes/PrivateByteCloudVps/PrivateByteCloudVps.node.js');
 
 	const pNode = new PrivateByteProxies();
-	const mp = makeMockCtx({ operation: 'removeWhitelist', ip: '203.0.113.10' }, () => ({ success: true }));
+	const mp = makeMockCtx({ resource: 'whitelist', operation: 'removeWhitelist', ip: '203.0.113.10' }, () => ({ success: true }));
 	await pNode.execute.call(mp.ctx);
 	assert.equal(mp.calls[0].opts.method, 'DELETE');
 	assert.equal(mp.calls[0].opts.url, 'https://my.privatebyte.com/api/v1/proxy/whitelist');
@@ -280,6 +296,7 @@ test('PrivateByteTrigger deduplicates ATS jobs, detects Shopify price drops, and
 		return {
 			staticData,
 			ctx: {
+				getNode: () => ({ id: '1', name: 'TestTrigger', type: 'n8n-nodes-privatebyte.privateByteTrigger', typeVersion: 1, position: [0, 0], parameters: {} }),
 				getMode: () => mode,
 				getWorkflowStaticData: () => staticData,
 				getNodeParameter: (name, fallback) =>

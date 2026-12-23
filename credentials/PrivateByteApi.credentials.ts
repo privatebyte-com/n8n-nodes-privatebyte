@@ -1,8 +1,9 @@
-import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, INodeProperties } from 'n8n-workflow';
+import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, Icon, INodeProperties } from 'n8n-workflow';
 
 export class PrivateByteApi implements ICredentialType {
 	name = 'privateByteApi';
 	displayName = 'PrivateByte Data API';
+	icon: Icon = 'file:privatebyte.svg';
 	documentationUrl = 'https://privatebyte.com/data';
 	properties: INodeProperties[] = [
 		{

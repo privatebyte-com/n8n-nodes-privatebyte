@@ -1,4 +1,14 @@
-import type { IDataObject, IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription } from 'n8n-workflow';
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	NodeOperationError,
+	type IDataObject,
+	type IExecuteFunctions,
+	type INodeExecutionData,
+	type INodeType,
+	type INodeTypeDescription,
+	type JsonObject,
+} from 'n8n-workflow';
 import { emitListOrObject, pbRequest } from '../shared';
 
 function parseUrlsInput(raw: unknown): string[] {
@@ -30,8 +40,8 @@ export class PrivateByteWebUnlocker implements INodeType {
 		description:
 			'Fetch JS-rendered or anti-bot protected URLs as clean LLM-ready Markdown, HTML, or JSON across US (Dallas), UK (London), and NL (Amsterdam) edge regions with automatic failover — single URL or 20x parallel batch',
 		defaults: { name: 'PrivateByte Web Unlocker' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
 		credentials: [{ name: 'privateByteApi', required: true }],
 		properties: [
@@ -46,13 +56,13 @@ export class PrivateByteWebUnlocker implements INodeType {
 						name: 'Unlock URL',
 						value: 'unlock',
 						description: 'Fetch a single JS-rendered or protected public URL via POST /api/v1/unlocker',
-						action: 'Unlock a URL',
+						action: 'Unlock a url',
 					},
 					{
 						name: 'Batch Unlock URLs (Up to 20)',
 						value: 'batch',
 						description: 'Fetch up to 20 URLs in parallel via POST /api/v1/unlocker/batch',
-						action: 'Batch unlock URLs',
+						action: 'Batch unlock urls',
 					},
 				],
 			},
@@ -138,7 +148,7 @@ export class PrivateByteWebUnlocker implements INodeType {
 
 				if (operation === 'unlock') {
 					const url = (this.getNodeParameter('url', i) as string).trim();
-					if (!url) throw new Error('URL is required.');
+					if (!url) throw new NodeOperationError(this.getNode(), 'URL is required.', { itemIndex: i });
 					const body: IDataObject = { url, format, country };
 					if (fresh) body.fresh = true;
 					const res = (await pbRequest(this, 'privateByteApi', {
@@ -153,7 +163,7 @@ export class PrivateByteWebUnlocker implements INodeType {
 					const rawUrls = this.getNodeParameter('urls', i);
 					const urls = parseUrlsInput(rawUrls);
 					if (urls.length === 0 || urls.length > 20) {
-						throw new Error('Batch Unlock requires between 1 and 20 URLs.');
+						throw new NodeOperationError(this.getNode(), 'Batch Unlock requires between 1 and 20 URLs.', { itemIndex: i });
 					}
 					const splitResults = this.getNodeParameter('splitResults', i, true) as boolean;
 					const batchFormat = format === 'html' ? 'html' : 'markdown';
@@ -176,7 +186,10 @@ export class PrivateByteWebUnlocker implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 		return [out];

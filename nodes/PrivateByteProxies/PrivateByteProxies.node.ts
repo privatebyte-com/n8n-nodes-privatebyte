@@ -1,4 +1,14 @@
-import type { IDataObject, IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription } from 'n8n-workflow';
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	NodeOperationError,
+	type IDataObject,
+	type IExecuteFunctions,
+	type INodeExecutionData,
+	type INodeType,
+	type INodeTypeDescription,
+	type JsonObject,
+} from 'n8n-workflow';
 import { emitListOrObject, pbRequest } from '../shared';
 
 export class PrivateByteProxies implements INodeType {
@@ -8,55 +18,89 @@ export class PrivateByteProxies implements INodeType {
 		icon: 'file:privatebyte.svg',
 		group: ['transform'],
 		version: 1,
-		subtitle: '={{$parameter["operation"]}}',
+		subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
 		description:
 			'Automate PrivateByte Residential, Mobile, Datacenter & Dedicated Static ISP Proxies — check balance/spend, manage IPv4 whitelist & whitelist-only ACL, inspect static ISP IPs, and run live geo exit-IP tests',
 		defaults: { name: 'PrivateByte Proxies' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
 		credentials: [{ name: 'privateByteCloudApi', required: true }],
 		properties: [
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				default: 'account',
+				options: [
+					{ name: 'Access Control', value: 'acl' },
+					{ name: 'Account', value: 'account' },
+					{ name: 'Whitelist', value: 'whitelist' },
+				],
+			},
+			// Account operations (6)
 			{
 				displayName: 'Operation',
 				name: 'operation',
 				type: 'options',
 				noDataExpression: true,
+				displayOptions: { show: { resource: ['account'] } },
 				default: 'getStatus',
 				options: [
-					{ name: 'Get Status & Connection Info', value: 'getStatus', action: 'Get proxy balance, today traffic, and host/ports' },
-					{ name: 'Get Usage', value: 'getUsage', action: 'Get current proxy usage and tier' },
-					{ name: 'Get Spend Breakdown', value: 'getSpend', action: 'Get 1d, 7d, or 30d spend breakdown per tier' },
-					{ name: 'List Dedicated Static ISP IPs', value: 'listIspStatic', action: 'List pinned static ISP proxy IPs' },
-					{ name: 'Test Proxy Exit IP', value: 'testProxy', action: 'Send a live test request through your proxy' },
-					{ name: 'List IP Whitelist', value: 'listWhitelist', action: 'List whitelisted IPv4 addresses' },
-					{ name: 'Add IP To Whitelist', value: 'addWhitelist', action: 'Add a public IPv4 address to the proxy whitelist' },
-					{ name: 'Remove IP From Whitelist', value: 'removeWhitelist', action: 'Remove an IPv4 address from the proxy whitelist' },
-					{ name: 'Get Whitelist-Only ACL', value: 'getAcl', action: 'Check whether whitelist-only ACL mode is active' },
-					{ name: 'Set Whitelist-Only ACL', value: 'setAcl', action: 'Enable or disable whitelist-only ACL mode' },
-					{ name: 'Rotate Proxy Credential', value: 'rotateCredential', action: 'Rotate the account proxy credential' },
+					{ name: 'Get Spend Breakdown', value: 'getSpend', action: 'Get spend breakdown' },
+					{ name: 'Get Status & Connection Info', value: 'getStatus', action: 'Get status and connection info' },
+					{ name: 'Get Usage', value: 'getUsage', action: 'Get usage' },
+					{ name: 'List Dedicated Static ISP IPs', value: 'listIspStatic', action: 'List dedicated static isp ips' },
+					{ name: 'Rotate Proxy Credential', value: 'rotateCredential', action: 'Rotate proxy credential' },
+					{ name: 'Test Proxy Exit IP', value: 'testProxy', action: 'Test proxy exit ip' },
 				],
 			},
-			// Spend window
+			// Whitelist operations (3)
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['whitelist'] } },
+				default: 'listWhitelist',
+				options: [
+					{ name: 'Add IP To Whitelist', value: 'addWhitelist', action: 'Add ip to whitelist' },
+					{ name: 'List IP Whitelist', value: 'listWhitelist', action: 'List ip whitelist' },
+					{ name: 'Remove IP From Whitelist', value: 'removeWhitelist', action: 'Remove ip from whitelist' },
+				],
+			},
+			// ACL operations (2)
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['acl'] } },
+				default: 'getAcl',
+				options: [
+					{ name: 'Get Whitelist-Only ACL', value: 'getAcl', action: 'Get whitelist only acl' },
+					{ name: 'Set Whitelist-Only ACL', value: 'setAcl', action: 'Set whitelist only acl' },
+				],
+			},
 			{
 				displayName: 'Period (Days)',
 				name: 'days',
 				type: 'options',
 				default: '7',
-				displayOptions: { show: { operation: ['getSpend'] } },
+				displayOptions: { show: { resource: ['account'], operation: ['getSpend'] } },
 				options: [
 					{ name: 'Last 24 Hours (1 Day)', value: '1' },
-					{ name: 'Last 7 Days', value: '7' },
 					{ name: 'Last 30 Days', value: '30' },
+					{ name: 'Last 7 Days', value: '7' },
 				],
 			},
-			// Proxy Test fields
 			{
 				displayName: 'Proxy Tier',
 				name: 'tier',
 				type: 'string',
 				default: 'standard',
-				displayOptions: { show: { operation: ['testProxy'] } },
+				displayOptions: { show: { resource: ['account'], operation: ['testProxy'] } },
 				description: 'Tier key to test (e.g. standard, residential, mobile, datacenter)',
 			},
 			{
@@ -64,7 +108,7 @@ export class PrivateByteProxies implements INodeType {
 				name: 'country',
 				type: 'string',
 				default: '',
-				displayOptions: { show: { operation: ['testProxy'] } },
+				displayOptions: { show: { resource: ['account'], operation: ['testProxy'] } },
 				description: '2-letter ISO country code (e.g. us, gb, nl, de) or blank for any',
 			},
 			{
@@ -72,7 +116,7 @@ export class PrivateByteProxies implements INodeType {
 				name: 'session',
 				type: 'string',
 				default: '',
-				displayOptions: { show: { operation: ['testProxy'] } },
+				displayOptions: { show: { resource: ['account'], operation: ['testProxy'] } },
 				description: 'Optional sticky session identifier (leave blank for rotating)',
 			},
 			{
@@ -81,45 +125,43 @@ export class PrivateByteProxies implements INodeType {
 				type: 'number',
 				typeOptions: { minValue: 0, maxValue: 1440 },
 				default: 0,
-				displayOptions: { show: { operation: ['testProxy'] } },
+				displayOptions: { show: { resource: ['account'], operation: ['testProxy'] } },
 			},
 			{
 				displayName: 'Protocol',
 				name: 'protocol',
 				type: 'options',
 				default: 'http',
-				displayOptions: { show: { operation: ['testProxy'] } },
+				displayOptions: { show: { resource: ['account'], operation: ['testProxy'] } },
 				options: [
 					{ name: 'HTTP CONNECT', value: 'http' },
 					{ name: 'SOCKS5', value: 'socks5' },
 				],
 			},
-			// Whitelist IP
 			{
 				displayName: 'IPv4 Address',
 				name: 'ip',
 				type: 'string',
 				default: '',
 				required: true,
-				displayOptions: { show: { operation: ['addWhitelist', 'removeWhitelist'] } },
+				displayOptions: { show: { resource: ['whitelist'], operation: ['addWhitelist', 'removeWhitelist'] } },
 				description: 'Public IPv4 address (e.g. 203.0.113.10)',
 			},
-			// ACL enabled
 			{
 				displayName: 'Require Whitelisted IP Only',
 				name: 'aclEnabled',
 				type: 'boolean',
 				default: false,
-				displayOptions: { show: { operation: ['setAcl'] } },
+				displayOptions: { show: { resource: ['acl'], operation: ['setAcl'] } },
+				description: 'Whether to accept proxy connections from whitelisted IPv4 addresses only',
 			},
-			// Rotate safety confirmation
 			{
 				displayName: 'Confirm Credential Rotation',
 				name: 'confirmRotate',
 				type: 'boolean',
 				default: false,
-				displayOptions: { show: { operation: ['rotateCredential'] } },
-				description: 'Required safety confirmation: rotating immediately invalidates the old proxy credential',
+				displayOptions: { show: { resource: ['account'], operation: ['rotateCredential'] } },
+				description: 'Whether to confirm rotating the proxy credential (immediately invalidates the old credential)',
 			},
 			{
 				displayName: 'Split List Into Items',
@@ -127,6 +169,7 @@ export class PrivateByteProxies implements INodeType {
 				type: 'boolean',
 				default: false,
 				displayOptions: { show: { operation: ['listIspStatic', 'listWhitelist'] } },
+				description: 'Whether to emit each IP address as its own n8n item',
 			},
 		],
 	};
@@ -177,7 +220,7 @@ export class PrivateByteProxies implements INodeType {
 					out.push(...emitListOrObject(res, ['ips'], i, splitItems));
 				} else if (operation === 'addWhitelist') {
 					const ip = (this.getNodeParameter('ip', i) as string).trim();
-					if (!ip) throw new Error('IPv4 Address is required.');
+					if (!ip) throw new NodeOperationError(this.getNode(), 'IPv4 Address is required.', { itemIndex: i });
 					const res = await pbRequest(this, 'privateByteCloudApi', {
 						method: 'POST',
 						path: '/api/v1/proxy/whitelist',
@@ -187,7 +230,7 @@ export class PrivateByteProxies implements INodeType {
 					out.push({ json: res as IDataObject, pairedItem: { item: i } });
 				} else if (operation === 'removeWhitelist') {
 					const ip = (this.getNodeParameter('ip', i) as string).trim();
-					if (!ip) throw new Error('IPv4 Address is required.');
+					if (!ip) throw new NodeOperationError(this.getNode(), 'IPv4 Address is required.', { itemIndex: i });
 					const res = await pbRequest(this, 'privateByteCloudApi', {
 						method: 'DELETE',
 						path: '/api/v1/proxy/whitelist',
@@ -209,7 +252,11 @@ export class PrivateByteProxies implements INodeType {
 					out.push({ json: res as IDataObject, pairedItem: { item: i } });
 				} else if (operation === 'rotateCredential') {
 					const confirmed = this.getNodeParameter('confirmRotate', i, false) as boolean;
-					if (!confirmed) throw new Error('Enable "Confirm Credential Rotation" to rotate your proxy key.');
+					if (!confirmed) {
+						throw new NodeOperationError(this.getNode(), 'Enable "Confirm Credential Rotation" to rotate your proxy key.', {
+							itemIndex: i,
+						});
+					}
 					const res = await pbRequest(this, 'privateByteCloudApi', {
 						method: 'POST',
 						path: '/api/v1/proxy/rotate',
@@ -225,7 +272,10 @@ export class PrivateByteProxies implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 

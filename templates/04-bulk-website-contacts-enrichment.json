@@ -43,9 +43,10 @@
     {
       "parameters": {
         "platform": "web_reader",
-        "operation": "contacts",
+        "operation": "run",
         "payloadJson": "={{ JSON.stringify({ target: $json.domain, limit: 4 }) }}",
-        "splitRecords": true
+        "splitRecords": true,
+        "endpointAction": "contacts"
       },
       "id": "pb-contacts",
       "name": "Extract Website Contacts",

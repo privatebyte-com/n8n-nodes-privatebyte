@@ -1,4 +1,14 @@
-import type { IDataObject, IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription } from 'n8n-workflow';
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	NodeOperationError,
+	type IDataObject,
+	type IExecuteFunctions,
+	type INodeExecutionData,
+	type INodeType,
+	type INodeTypeDescription,
+	type JsonObject,
+} from 'n8n-workflow';
 import { emitListOrObject, parsePositiveIntId, pbRequest } from '../shared';
 
 export class PrivateByteCloudVps implements INodeType {
@@ -12,8 +22,8 @@ export class PrivateByteCloudVps implements INodeType {
 		description:
 			'Automate PrivateByte KVM Cloud VPS servers — power controls, live CPU/RAM/disk/network usage, pre-deploy snapshots & backups, firewall rules, and reverse DNS (PTR) management',
 		defaults: { name: 'PrivateByte Cloud VPS' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
 		credentials: [{ name: 'privateByteCloudApi', required: true }],
 		properties: [
@@ -39,17 +49,17 @@ export class PrivateByteCloudVps implements INodeType {
 				displayOptions: { show: { resource: ['server'] } },
 				default: 'list',
 				options: [
-					{ name: 'List Servers', value: 'list', action: 'List all Cloud VPS servers' },
-					{ name: 'Get Server', value: 'get', action: 'Get server specs, IPs, and power state' },
-					{ name: 'Get Resource Usage', value: 'usage', action: 'Get live CPU, RAM, disk, and network metrics' },
-					{ name: 'List IP Addresses', value: 'listIps', action: 'List IPv4/IPv6 addresses assigned to a server' },
+					{ name: 'Clear Reverse DNS (rDNS)', value: 'clearRdns', action: 'Clear ptr hostname for a server ip' },
+					{ name: 'Force Stop Server', value: 'forceStop', action: 'Hard power off a server' },
+					{ name: 'Get Resource Usage', value: 'usage', action: 'Get live resource metrics' },
+					{ name: 'Get Server', value: 'get', action: 'Get server specs and power state' },
+					{ name: 'List IP Addresses', value: 'listIps', action: 'List ip addresses assigned to a server' },
+					{ name: 'List Servers', value: 'list', action: 'List all cloud vps servers' },
+					{ name: 'Ping Server', value: 'ping', action: 'Run a reachability ping test against a server' },
+					{ name: 'Restart Server', value: 'restart', action: 'Reboot a server' },
+					{ name: 'Set Reverse DNS (rDNS)', value: 'setRdns', action: 'Set ptr hostname for a server ip' },
 					{ name: 'Start Server', value: 'start', action: 'Boot a stopped server' },
 					{ name: 'Stop Server', value: 'stop', action: 'Gracefully shut down a server' },
-					{ name: 'Restart Server', value: 'restart', action: 'Reboot a server' },
-					{ name: 'Force Stop Server', value: 'forceStop', action: 'Hard power off a server' },
-					{ name: 'Ping Server', value: 'ping', action: 'Run a reachability ping test against a server' },
-					{ name: 'Set Reverse DNS (rDNS)', value: 'setRdns', action: 'Set PTR hostname for a server IP' },
-					{ name: 'Clear Reverse DNS (rDNS)', value: 'clearRdns', action: 'Clear PTR hostname for a server IP' },
 				],
 			},
 			// Snapshot operations
@@ -62,7 +72,7 @@ export class PrivateByteCloudVps implements INodeType {
 				default: 'list',
 				options: [
 					{ name: 'List Snapshots', value: 'list', action: 'List snapshots for a server' },
-					{ name: 'Create Snapshot', value: 'create', action: 'Create a disk snapshot before maintenance/deploy' },
+					{ name: 'Create Snapshot', value: 'create', action: 'Create a disk snapshot for a server' },
 					{ name: 'Restore Snapshot', value: 'restore', action: 'Roll a server disk back to a snapshot' },
 					{ name: 'Delete Snapshot', value: 'delete', action: 'Permanently delete a snapshot' },
 				],
@@ -91,7 +101,7 @@ export class PrivateByteCloudVps implements INodeType {
 				options: [
 					{ name: 'List Firewall Rules', value: 'list', action: 'List ordered firewall rules for a server' },
 					{ name: 'Add Firewall Rule', value: 'addRule', action: 'Add an accept or drop firewall rule' },
-					{ name: 'Remove Firewall Rule', value: 'removeRule', action: 'Remove a firewall rule by ID' },
+					{ name: 'Remove Firewall Rule', value: 'removeRule', action: 'Remove a firewall rule by id' },
 				],
 			},
 			// Server ID
@@ -151,8 +161,8 @@ export class PrivateByteCloudVps implements INodeType {
 				default: 'in',
 				displayOptions: { show: { resource: ['firewall'], operation: ['addRule'] } },
 				options: [
-					{ name: 'Inbound (in)', value: 'in' },
-					{ name: 'Outbound (out)', value: 'out' },
+					{ name: 'Inbound (In)', value: 'in' },
+					{ name: 'Outbound (Out)', value: 'out' },
 				],
 			},
 			{
@@ -223,7 +233,7 @@ export class PrivateByteCloudVps implements INodeType {
 						operation: ['forceStop', 'restore', 'delete'],
 					},
 				},
-				description: 'Required safety confirmation for force-stop, snapshot restore (overwrites disk), or snapshot delete',
+				description: 'Whether to confirm this destructive action (force-stop, snapshot restore, or snapshot delete)',
 			},
 			{
 				displayName: 'Split List Into Items',
@@ -273,7 +283,7 @@ export class PrivateByteCloudVps implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'forceStop') {
 						const confirmed = this.getNodeParameter('confirmDestructive', i, false) as boolean;
-						if (!confirmed) throw new Error('Enable "Confirm Destructive Action" to force-stop this server.');
+						if (!confirmed) throw new NodeOperationError(this.getNode(), 'Enable "Confirm Destructive Action" to force-stop this server.', { itemIndex: i });
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'POST',
 							path: `/api/v1/vms/${id}/force-stop`,
@@ -287,7 +297,7 @@ export class PrivateByteCloudVps implements INodeType {
 					} else if (operation === 'setRdns') {
 						const ip = (this.getNodeParameter('ipAddress', i) as string).trim();
 						const hostname = (this.getNodeParameter('hostname', i) as string).trim();
-						if (!ip || !hostname) throw new Error('IP Address and Hostname are required.');
+						if (!ip || !hostname) throw new NodeOperationError(this.getNode(), 'IP Address and Hostname are required.', { itemIndex: i });
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'PUT',
 							path: `/api/v1/vms/${id}/ips/${encodeURIComponent(ip)}/rdns`,
@@ -297,7 +307,7 @@ export class PrivateByteCloudVps implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'clearRdns') {
 						const ip = (this.getNodeParameter('ipAddress', i) as string).trim();
-						if (!ip) throw new Error('IP Address is required.');
+						if (!ip) throw new NodeOperationError(this.getNode(), 'IP Address is required.', { itemIndex: i });
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'DELETE',
 							path: `/api/v1/vms/${id}/ips/${encodeURIComponent(ip)}/rdns`,
@@ -321,7 +331,7 @@ export class PrivateByteCloudVps implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'restore') {
 						const confirmed = this.getNodeParameter('confirmDestructive', i, false) as boolean;
-						if (!confirmed) throw new Error('Enable "Confirm Destructive Action" to restore this snapshot.');
+						if (!confirmed) throw new NodeOperationError(this.getNode(), 'Enable "Confirm Destructive Action" to restore this snapshot.', { itemIndex: i });
 						const snapId = parsePositiveIntId(this.getNodeParameter('snapshotId', i), 'Snapshot ID');
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'POST',
@@ -332,7 +342,7 @@ export class PrivateByteCloudVps implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'delete') {
 						const confirmed = this.getNodeParameter('confirmDestructive', i, false) as boolean;
-						if (!confirmed) throw new Error('Enable "Confirm Destructive Action" to delete this snapshot.');
+						if (!confirmed) throw new NodeOperationError(this.getNode(), 'Enable "Confirm Destructive Action" to delete this snapshot.', { itemIndex: i });
 						const snapId = parsePositiveIntId(this.getNodeParameter('snapshotId', i), 'Snapshot ID');
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'DELETE',
@@ -396,7 +406,10 @@ export class PrivateByteCloudVps implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 

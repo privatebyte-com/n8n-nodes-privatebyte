@@ -1,4 +1,14 @@
-import type { IDataObject, IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription } from 'n8n-workflow';
+import {
+	NodeApiError,
+	NodeConnectionTypes,
+	NodeOperationError,
+	type IDataObject,
+	type IExecuteFunctions,
+	type INodeExecutionData,
+	type INodeType,
+	type INodeTypeDescription,
+	type JsonObject,
+} from 'n8n-workflow';
 import { emitListOrObject, parsePositiveIntId, pbRequest } from '../shared';
 
 const WG_PUBKEY_RE = /^[A-Za-z0-9+/]{43}=$/;
@@ -15,8 +25,8 @@ export class PrivateByteGateway implements INodeType {
 		description:
 			'Automate PrivateByte Gateway Dedicated Static IP WireGuard VPNs — list gateways, fetch WireGuard configs, register/rotate device public keys, run tunnel/egress/reachability diagnostics, set rDNS, manage folders/labels, and adjust speed tiers',
 		defaults: { name: 'PrivateByte Gateway' },
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
 		credentials: [{ name: 'privateByteCloudApi', required: true }],
 		properties: [
@@ -28,7 +38,7 @@ export class PrivateByteGateway implements INodeType {
 				default: 'gateway',
 				options: [
 					{ name: 'Gateway', value: 'gateway' },
-					{ name: 'Diagnostics', value: 'diagnostics' },
+					{ name: 'Diagnostic', value: 'diagnostics' },
 					{ name: 'Folder', value: 'folder' },
 				],
 			},
@@ -41,17 +51,17 @@ export class PrivateByteGateway implements INodeType {
 				displayOptions: { show: { resource: ['gateway'] } },
 				default: 'list',
 				options: [
-					{ name: 'List Gateways', value: 'list', action: 'List all Gateways' },
-					{ name: 'Get Gateway', value: 'get', action: 'Get Gateway details and live tunnel bytes' },
-					{ name: 'Get Status', value: 'status', action: 'Get Gateway live state and suspension info' },
+					{ name: 'Cancel Gateway', value: 'cancel', action: 'Cancel gateway service' },
+					{ name: 'Change Speed Tier', value: 'changeTier', action: 'Upgrade or schedule downgrade of gateway mbps tier' },
+					{ name: 'Get Gateway', value: 'get', action: 'Get gateway details and live tunnel bytes' },
+					{ name: 'Get Status', value: 'status', action: 'Get gateway live state and suspension info' },
 					{ name: 'Get Traffic Stats', value: 'stats', action: 'Get 1h or 24h traffic telemetry' },
-					{ name: 'Get WireGuard Config', value: 'getConfig', action: 'Download WireGuard config (device, linux, router)' },
-					{ name: 'Register WireGuard Public Key', value: 'registerKey', action: 'Register initial device WireGuard public key' },
-					{ name: 'Rotate WireGuard Public Key', value: 'rotateKey', action: 'Replace device WireGuard public key' },
-					{ name: 'Set Reverse DNS (rDNS)', value: 'setRdns', action: 'Set PTR reverse DNS hostname for Gateway IP' },
-					{ name: 'Change Speed Tier', value: 'changeTier', action: 'Upgrade or schedule downgrade of Gateway Mbps tier' },
-					{ name: 'Set Name, Tags & Folder', value: 'setLabels', action: 'Update Gateway display name, tags, or folder' },
-					{ name: 'Cancel Gateway', value: 'cancel', action: 'Cancel Gateway service' },
+					{ name: 'Get WireGuard Config', value: 'getConfig', action: 'Download wireguard configuration' },
+					{ name: 'List Gateways', value: 'list', action: 'List all gateways' },
+					{ name: 'Register WireGuard Public Key', value: 'registerKey', action: 'Register initial device wireguard public key' },
+					{ name: 'Rotate WireGuard Public Key', value: 'rotateKey', action: 'Replace device wireguard public key' },
+					{ name: 'Set Name, Tags & Folder', value: 'setLabels', action: 'Update gateway display name and tags' },
+					{ name: 'Set Reverse DNS (rDNS)', value: 'setRdns', action: 'Set ptr reverse dns hostname for gateway ip' },
 				],
 			},
 			// Diagnostics operations
@@ -63,8 +73,8 @@ export class PrivateByteGateway implements INodeType {
 				displayOptions: { show: { resource: ['diagnostics'] } },
 				default: 'testTunnel',
 				options: [
-					{ name: 'Test Tunnel', value: 'testTunnel', action: 'Verify live WireGuard handshake and tunnel health' },
-					{ name: 'Run Reachability Test', value: 'testReachable', action: 'Ping or TCP-probe the Gateway dedicated IP' },
+					{ name: 'Test Tunnel', value: 'testTunnel', action: 'Verify live wireguard handshake and tunnel health' },
+					{ name: 'Run Reachability Test', value: 'testReachable', action: 'Ping or probe the gateway dedicated ip' },
 					{ name: 'Start Egress Check', value: 'startEgress', action: 'Generate an egress verification link or bound curl command' },
 					{ name: 'Get Egress Check Result', value: 'getEgress', action: 'Read the result of an egress verification test' },
 				],
@@ -78,10 +88,10 @@ export class PrivateByteGateway implements INodeType {
 				displayOptions: { show: { resource: ['folder'] } },
 				default: 'list',
 				options: [
-					{ name: 'List Folders', value: 'list', action: 'List Gateway folders' },
-					{ name: 'Create Folder', value: 'create', action: 'Create a Gateway folder' },
-					{ name: 'Rename Folder', value: 'rename', action: 'Rename a Gateway folder' },
-					{ name: 'Delete Folder', value: 'delete', action: 'Delete a Gateway folder' },
+					{ name: 'List Folders', value: 'list', action: 'List gateway folders' },
+					{ name: 'Create Folder', value: 'create', action: 'Create a gateway folder' },
+					{ name: 'Rename Folder', value: 'rename', action: 'Rename a gateway folder' },
+					{ name: 'Delete Folder', value: 'delete', action: 'Delete a gateway folder' },
 				],
 			},
 			// Gateway ID
@@ -122,7 +132,7 @@ export class PrivateByteGateway implements INodeType {
 				displayOptions: { show: { resource: ['gateway'], operation: ['getConfig'] } },
 				options: [
 					{ name: 'Device (Desktop / Mobile WireGuard App)', value: 'device' },
-					{ name: 'Linux (wg-quick / systemd)', value: 'linux' },
+					{ name: 'Linux (WireGuard Quick / Systemd)', value: 'linux' },
 					{ name: 'Router (OpenWrt / MikroTik / pfSense)', value: 'router' },
 				],
 			},
@@ -255,7 +265,7 @@ export class PrivateByteGateway implements INodeType {
 				default: false,
 				displayOptions: { show: { resource: ['gateway'], operation: ['rotateKey', 'cancel'] } },
 				description:
-					'Required safety confirmation: rotating a key disconnects the active device; cancelling permanently terminates billing',
+					'Whether to confirm this action (rotating a key disconnects the active device; cancelling terminates billing)',
 			},
 			{
 				displayName: 'Split List Into Items',
@@ -311,7 +321,7 @@ export class PrivateByteGateway implements INodeType {
 					} else if (operation === 'registerKey') {
 						const publicKey = (this.getNodeParameter('publicKey', i) as string).trim();
 						if (!WG_PUBKEY_RE.test(publicKey)) {
-							throw new Error('WireGuard public_key must be a valid 44-character base64 public key.');
+							throw new NodeOperationError(this.getNode(), 'WireGuard public_key must be a valid 44-character base64 public key.', { itemIndex: i });
 						}
 						const deviceLabel = (this.getNodeParameter('deviceLabel', i, '') as string).trim();
 						const body: IDataObject = { public_key: publicKey };
@@ -325,10 +335,10 @@ export class PrivateByteGateway implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'rotateKey') {
 						const confirmed = this.getNodeParameter('confirmDestructive', i, false) as boolean;
-						if (!confirmed) throw new Error('Enable "Confirm Action" to rotate the active WireGuard key.');
+						if (!confirmed) throw new NodeOperationError(this.getNode(), 'Enable "Confirm Action" to rotate the active WireGuard key.', { itemIndex: i });
 						const publicKey = (this.getNodeParameter('publicKey', i) as string).trim();
 						if (!WG_PUBKEY_RE.test(publicKey)) {
-							throw new Error('WireGuard public_key must be a valid 44-character base64 public key.');
+							throw new NodeOperationError(this.getNode(), 'WireGuard public_key must be a valid 44-character base64 public key.', { itemIndex: i });
 						}
 						const deviceLabel = (this.getNodeParameter('deviceLabel', i, '') as string).trim();
 						const body: IDataObject = { public_key: publicKey, confirm: id };
@@ -342,7 +352,7 @@ export class PrivateByteGateway implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'setRdns') {
 						const hostname = (this.getNodeParameter('hostname', i) as string).trim();
-						if (!hostname) throw new Error('Hostname is required.');
+						if (!hostname) throw new NodeOperationError(this.getNode(), 'Hostname is required.', { itemIndex: i });
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'PUT',
 							path: `/api/v1/gateways/${id}/rdns`,
@@ -372,11 +382,11 @@ export class PrivateByteGateway implements INodeType {
 								.filter(Boolean);
 						}
 						if (folderId) {
-							if (!FOLDER_ID_RE.test(folderId)) throw new Error('Folder ID must match fld_<12 hex chars>.');
+							if (!FOLDER_ID_RE.test(folderId)) throw new NodeOperationError(this.getNode(), 'Folder ID must match fld_&lt;12 hex chars&gt;.', { itemIndex: i });
 							body.folder_id = folderId;
 						}
 						if (Object.keys(body).length === 0) {
-							throw new Error('Provide at least one of Display Name, Tags, or Folder ID.');
+							throw new NodeOperationError(this.getNode(), 'Provide at least one of Display Name, Tags, or Folder ID.', { itemIndex: i });
 						}
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'PATCH',
@@ -386,7 +396,7 @@ export class PrivateByteGateway implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'cancel') {
 						const confirmed = this.getNodeParameter('confirmDestructive', i, false) as boolean;
-						if (!confirmed) throw new Error('Enable "Confirm Action" to cancel this Gateway.');
+						if (!confirmed) throw new NodeOperationError(this.getNode(), 'Enable "Confirm Action" to cancel this Gateway.', { itemIndex: i });
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'POST',
 							path: `/api/v1/gateways/${id}/cancel`,
@@ -443,7 +453,7 @@ export class PrivateByteGateway implements INodeType {
 						out.push(...emitListOrObject(res, ['folders', 'data'], i, splitItems));
 					} else if (operation === 'create') {
 						const name = (this.getNodeParameter('folderName', i) as string).trim();
-						if (!name) throw new Error('Folder Name is required.');
+						if (!name) throw new NodeOperationError(this.getNode(), 'Folder Name is required.', { itemIndex: i });
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'POST',
 							path: '/api/v1/gateways/folders',
@@ -452,9 +462,9 @@ export class PrivateByteGateway implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'rename') {
 						const folderId = (this.getNodeParameter('folderId', i) as string).trim();
-						if (!FOLDER_ID_RE.test(folderId)) throw new Error('Folder ID must match fld_<12 hex chars>.');
+						if (!FOLDER_ID_RE.test(folderId)) throw new NodeOperationError(this.getNode(), 'Folder ID must match fld_&lt;12 hex chars&gt;.', { itemIndex: i });
 						const name = (this.getNodeParameter('folderName', i) as string).trim();
-						if (!name) throw new Error('Folder Name is required.');
+						if (!name) throw new NodeOperationError(this.getNode(), 'Folder Name is required.', { itemIndex: i });
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'PATCH',
 							path: `/api/v1/gateways/folders/${encodeURIComponent(folderId)}`,
@@ -463,7 +473,7 @@ export class PrivateByteGateway implements INodeType {
 						out.push({ json: res as IDataObject, pairedItem: { item: i } });
 					} else if (operation === 'delete') {
 						const folderId = (this.getNodeParameter('folderId', i) as string).trim();
-						if (!FOLDER_ID_RE.test(folderId)) throw new Error('Folder ID must match fld_<12 hex chars>.');
+						if (!FOLDER_ID_RE.test(folderId)) throw new NodeOperationError(this.getNode(), 'Folder ID must match fld_&lt;12 hex chars&gt;.', { itemIndex: i });
 						const res = await pbRequest(this, 'privateByteCloudApi', {
 							method: 'DELETE',
 							path: `/api/v1/gateways/folders/${encodeURIComponent(folderId)}`,
@@ -479,7 +489,10 @@ export class PrivateByteGateway implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error.message, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 
