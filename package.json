@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-privatebyte",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Official PrivateByte suite for n8n (7 nodes: 6 AI-Agent-ready action nodes + polling Trigger) — Data API (57 platforms / 206 endpoints + 50x Batch), Web Unlocker (US/UK/NL), Agent Sandboxes (ephemeral Python/Node/Go Linux execution), Gateway (Dedicated Static IP WireGuard VPN), Proxies, Cloud VPS, and 24/7 Polling Triggers.",
   "keywords": [
     "n8n-community-node-package",
@@ -31,7 +31,7 @@
   "homepage": "https://privatebyte.com/n8n",
   "repository": {
     "type": "git",
-    "url": "https://github.com/privatebyte-com/n8n-nodes-privatebyte.git"
+    "url": "git+https://github.com/privatebyte-com/n8n-nodes-privatebyte.git"
   },
   "main": "index.js",
   "scripts": {
