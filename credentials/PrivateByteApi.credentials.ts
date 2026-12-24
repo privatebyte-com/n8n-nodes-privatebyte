@@ -13,7 +13,7 @@ export class PrivateByteApi implements ICredentialType {
 			typeOptions: { password: true },
 			default: '',
 			required: true,
-			description: 'Your PrivateByte Data API key (pbs_...) or general API key (pb_...). Create one at https://my.privatebyte.com/data (includes $0.10 free starter credit).',
+			description: 'Your PrivateByte Data API key (pbs_...), general API key (pb_...), or 24h instant trial key (pbt_... from POST https://my.privatebyte.com/api/v1/data/trial-key — 20 free calls, no signup). Create a permanent key at https://my.privatebyte.com/data ($0.10 free starter credit).',
 		},
 	];
 	authenticate: IAuthenticateGeneric = {
